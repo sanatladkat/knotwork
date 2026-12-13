@@ -163,4 +163,112 @@ pub fn register(c: &mut Catalog) {
         &["abs", "magnitude", "positive", "remove sign"],
         f64::abs,
     );
+    unary(
+        c,
+        "sine",
+        "Sine",
+        "The sine of an angle given in radians.",
+        &["sin", "trigonometry", "wave", "oscillate"],
+        f64::sin,
+    );
+    unary(
+        c,
+        "cosine",
+        "Cosine",
+        "The cosine of an angle given in radians.",
+        &["cos", "trigonometry", "wave", "oscillate"],
+        f64::cos,
+    );
+    unary(
+        c,
+        "radians",
+        "Radians",
+        "Converts an angle from degrees to radians, which is what rotate_point, sine and cosine expect.",
+        &["degrees to radians", "convert angle", "deg", "angle units"],
+        f64::to_radians,
+    );
+
+    add(
+        c,
+        spec(
+            "remap",
+            "Remap",
+            "math",
+            "Maps a number from one range onto another, for example distances to panel sizes. Values outside the source range are extended in the same proportion; use clamp to stop that.",
+            &[
+                "remap numbers",
+                "map range",
+                "rescale",
+                "normalize",
+                "scale values",
+                "domain",
+                "interpolate between ranges",
+            ],
+            vec![
+                PortSpec::new("value", Number, "The number to map")
+                    .with_default(Value::Number(0.0)),
+                PortSpec::new("from_min", Number, "Start of the source range")
+                    .with_default(Value::Number(0.0)),
+                PortSpec::new(
+                    "from_max",
+                    Number,
+                    "End of the source range (not equal to from_min)",
+                )
+                .with_default(Value::Number(1.0)),
+                PortSpec::new("to_min", Number, "Start of the target range")
+                    .with_default(Value::Number(0.0)),
+                PortSpec::new("to_max", Number, "End of the target range")
+                    .with_default(Value::Number(1.0)),
+            ],
+            vec![PortSpec::new("result", Number, "The mapped number")],
+        ),
+        |args| {
+            let (v, a, b, c2, d) = (
+                num(&args[0])?,
+                num(&args[1])?,
+                num(&args[2])?,
+                num(&args[3])?,
+                num(&args[4])?,
+            );
+            if a == b {
+                return Err("from_min and from_max must be different".into());
+            }
+            let r = finite(c2 + (v - a) / (b - a) * (d - c2))?;
+            Ok(vec![vec![Value::Number(r)]])
+        },
+    );
+
+    add(
+        c,
+        spec(
+            "clamp",
+            "Clamp",
+            "math",
+            "Keeps a number between a lowest and a highest value.",
+            &[
+                "limit",
+                "restrict",
+                "bound",
+                "constrain",
+                "saturate",
+                "min max",
+            ],
+            vec![
+                PortSpec::new("value", Number, "The number to limit")
+                    .with_default(Value::Number(0.0)),
+                PortSpec::new("min", Number, "Lowest allowed value")
+                    .with_default(Value::Number(0.0)),
+                PortSpec::new("max", Number, "Highest allowed value (not below min)")
+                    .with_default(Value::Number(1.0)),
+            ],
+            vec![PortSpec::new("result", Number, "The limited number")],
+        ),
+        |args| {
+            let (v, lo, hi) = (num(&args[0])?, num(&args[1])?, num(&args[2])?);
+            if lo > hi {
+                return Err(format!("min ({lo}) is larger than max ({hi})").into());
+            }
+            Ok(vec![vec![Value::Number(v.clamp(lo, hi))]])
+        },
+    );
 }

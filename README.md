@@ -2,7 +2,7 @@
 
 A small node-graph engine for visual programming, written in Rust and built so that **choosing the right component is not a guess**. It borrows the model of nodes, wires and data trees that Grasshopper made familiar, but it is standalone: it does not use, load or require Rhino or Grasshopper.
 
-> Status: early prototype (stage 3 of 5, in progress). It runs graphs of 40 components (math, lists, logic, points and lines) from a JSON file. Lists work on any type. There is an MCP server for agents, a small browser demo, but no full geometry kernel yet. The aim is a general-purpose engine; the catalog is the rule it grows by. See [ROADMAP.md](ROADMAP.md).
+> Status: early prototype. It runs graphs of 49 components from a JSON file: math (including trigonometry, remap and clamp), lists and logic that work on any type, and geometry limited to points and lines (grids, circles, rotate, scale, divide, measure). There is an MCP server for agents, a browser demo, and a benchmark with a first result (see `bench/`). There are no curves, surfaces, meshes or data-tree operations yet, so it cannot do most real Grasshopper-style work. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
@@ -70,7 +70,11 @@ sh web/build.sh
 python -m http.server -d web 8000   # then open http://localhost:8000
 ```
 
-Pick an example, drag the sliders (every `number` node is one), search for components, or edit the graph. Drag the view to rotate it. It draws points and lines.
+Pick an example (a fan of ribs, stairs, an attractor-driven facade, a spiral stair), drag the sliders (every `number` node is one), search for components, or edit the graph. Drag the view to rotate it. It draws points and lines, and by default only the final nodes' geometry.
+
+## Does the catalog help an agent?
+
+A first benchmark of 16 basic tasks: agents given only the graph format got 5 right (they invented component names and guessed port names); agents that could search the catalog got 16 right. The tasks are easy and the comparison has known flaws, listed in [bench/README.md](bench/README.md).
 
 ## Layout
 

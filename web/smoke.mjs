@@ -26,4 +26,25 @@ check("a slider change changes the result", collect(fan10.data.outputs).lines.le
 const bad = k.tool("run_graph", { graph: { nodes: [{ id: "a", component: "distnce" }], wires: [] } });
 check("a made-up component is refused with a suggestion", !bad.ok && bad.data.error.includes("distance"));
 
+const lines = (name, change) => {
+  const g = structuredClone(EXAMPLES[name]);
+  for (const [id, v] of Object.entries(change || {})) g.nodes.find((n) => n.id === id).inputs.value = v;
+  const r = k.tool("run_graph", { graph: g, show: "all" });
+  return r.ok ? collect(r.data.outputs).lines.length : -1;
+};
+check("facade: 14 x 7 panels give 98 ribs", lines("attractor_facade") === 98);
+check("facade: 5 x 4 panels give 20 ribs", lines("attractor_facade", { columns: 5, rows: 4 }) === 20);
+check("stair: 20 steps give 20 treads", lines("spiral_stair") === 20);
+check("stair: 7 steps give 7 treads", lines("spiral_stair", { steps: 7 }) === 7);
+
+// the attractor really changes heights: the panel nearest it is the tallest
+const ribs = (ax) => {
+  const g = structuredClone(EXAMPLES.attractor_facade);
+  g.nodes.find((n) => n.id === "attractor_x").inputs.value = ax;
+  const r = k.tool("run_graph", { graph: g, show: "all" });
+  return collect(r.data.outputs).lines.map((l) => l.b[2] - l.a[2]);
+};
+const near = ribs(0), far = ribs(13);
+check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] > far[0]);
+
 process.exit(failed ? 1 : 0);
