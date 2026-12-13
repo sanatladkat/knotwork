@@ -106,7 +106,11 @@ function draw() {
   const seg = (a, b, color, width) => { const [x1, y1] = P(a), [x2, y2] = P(b); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
   const axis = r * 0.6;
   seg([0,0,0], [axis,0,0], "#d9534f", 1.5); seg([0,0,0], [0,axis,0], "#3d9970", 1.5); seg([0,0,0], [0,0,axis], "#1d5fd1", 1.5);
-  for (const l of geometry.lines) seg(l.a, l.b, "#1d1d1b", 1.5);
+  // Colour lines by length when they differ (cool = short, warm = long), so patterns show.
+  const lens = geometry.lines.map((l) => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]));
+  const lo = Math.min(...lens), hi = Math.max(...lens);
+  const mix = (t) => { const a = [138, 164, 200], b = [232, 89, 12]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
+  geometry.lines.forEach((l, i) => seg(l.a, l.b, hi - lo > 1e-9 ? mix((lens[i] - lo) / (hi - lo)) : "#1d1d1b", hi - lo > 1e-9 ? 2.5 : 1.5));
   ctx.fillStyle = "#1d5fd1";
   for (const p of geometry.points) { const [x, y] = P(p.p); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.2832); ctx.fill(); }
 }
