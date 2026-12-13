@@ -92,7 +92,7 @@ sh web/build.sh
 python -m http.server -d web 8000   # then open http://localhost:8000
 ```
 
-Pick an example (a fan of ribs, stairs, an attractor-driven facade, a spiral stair), drag the sliders (every `number` node is one), search for components, or edit the graph. Drag the view to rotate it. It draws points and lines, and by default only the final nodes' geometry.
+Pick an example (a fan of ribs, stairs, an attractor-driven facade, a spiral stair) and drag its sliders (every `number` node is one). Search for a component to add it, then connect it with the dropdowns on its card: each input can be a typed value or wired to another node's output. Each node shows its own result, and a "show" tick draws its points and lines. Drag the view to rotate it. Errors appear as a banner on the picture, which keeps the last good result. The graph's JSON is under "advanced".
 
 ## Built to be cheap for agents
 

@@ -5,39 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Knotwork demo</title>
 <style>
-  :root { --bg:#fafaf8; --ink:#1d1d1b; --mute:#6b6b66; --line:#d9d9d3; --accent:#1d5fd1; --err:#b3261e; }
+  :root { --bg:#fafaf8; --card:#fff; --ink:#1d1d1b; --mute:#6b6b66; --line:#d9d9d3; --accent:#1d5fd1; --err:#b3261e; --errbg:#fdecea; --ok:#2e7d32; }
   * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.45 system-ui, sans-serif; color:var(--ink); background:var(--bg); height:100vh; display:grid; grid-template-columns: 380px 1fr; }
-  aside { border-right:1px solid var(--line); padding:14px; overflow:auto; display:flex; flex-direction:column; gap:12px; }
-  h1 { font-size:16px; margin:0; } h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); margin:0 0 6px; }
-  p.note { margin:0; color:var(--mute); font-size:12px; }
-  select, input[type=search], textarea { width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
-  textarea { font:12px/1.4 ui-monospace, Consolas, monospace; height:220px; resize:vertical; }
-  .slider { display:grid; grid-template-columns: 90px 1fr 52px; gap:8px; align-items:center; margin:4px 0; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; color:var(--ink); background:var(--bg); height:100vh; display:grid; grid-template-columns: 400px 1fr; }
+  aside { border-right:1px solid var(--line); padding:14px; overflow:auto; display:flex; flex-direction:column; gap:14px; }
+  aside > * { flex-shrink:0; }
+  h1 { font-size:17px; margin:0 0 2px; } h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); margin:0 0 6px; }
+  p.note { margin:0; color:var(--mute); font-size:12.5px; }
+  select, input[type=search], input[type=text], input[type=number], textarea { font:inherit; padding:5px 7px; border:1px solid var(--line); border-radius:6px; background:#fff; min-width:0; }
+  input[type=search], textarea, #example { width:100%; }
+  textarea { font:12px/1.4 ui-monospace, Consolas, monospace; height:200px; resize:vertical; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 9px; cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  .pin { position:sticky; top:-14px; z-index:5; background:var(--bg); margin:-14px -14px 0; padding:14px 14px 10px; border-bottom:1px solid var(--line); max-height:42vh; overflow:auto; }
+  .slider { display:grid; grid-template-columns: 110px 1fr 52px; gap:8px; align-items:center; margin:4px 0; }
   .slider output { text-align:right; font-variant-numeric: tabular-nums; }
-  #status { font-size:12px; min-height:18px; } #status.err { color:var(--err); }
   ul#hits { list-style:none; margin:6px 0 0; padding:0; }
-  ul#hits li { padding:6px 8px; border:1px solid var(--line); border-radius:6px; margin-bottom:4px; cursor:pointer; background:#fff; }
+  ul#hits li { padding:6px 8px; border:1px solid var(--line); border-radius:6px; margin-bottom:4px; cursor:pointer; background:var(--card); }
   ul#hits li:hover { border-color:var(--accent); } ul#hits b { font-weight:600; } ul#hits small { color:var(--mute); display:block; }
-  main { position:relative; } canvas { width:100%; height:100%; display:block; cursor:grab; } canvas:active { cursor:grabbing; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; }
+  .card.flash { border-color:var(--accent); box-shadow:0 0 0 2px #1d5fd133; }
+  .card.bad { border-color:var(--err); background:var(--errbg); }
+  .card .top { display:flex; align-items:center; gap:6px; }
+  .card .top .name { font-weight:600; } .card .top .id { color:var(--mute); font-size:12px; flex:1; }
+  .card .desc { color:var(--mute); font-size:12px; margin:2px 0 6px; }
+  .port { display:grid; grid-template-columns: 92px 1fr; gap:6px; align-items:center; margin:3px 0; }
+  .port label { font-size:12.5px; } .port label small { color:var(--mute); }
+  .port .ctl { display:flex; gap:4px; min-width:0; } .port .ctl > * { flex:1; min-width:0; }
+  .port .ctl select { flex:0 0 auto; max-width:46%; }
+  .port input.badjson { border-color:var(--err); }
+  .readout { margin-top:5px; padding-top:5px; border-top:1px dashed var(--line); font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .eye { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--mute); }
+  main { position:relative; min-height:300px; } canvas { width:100%; height:100%; display:block; cursor:grab; } canvas:active { cursor:grabbing; }
+  #banner { position:absolute; left:12px; right:12px; top:12px; background:var(--errbg); color:var(--err); border:1px solid #f1b8b3; border-radius:8px; padding:8px 12px; font-size:13px; display:none; }
   #hud { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--mute); pointer-events:none; }
-  label.chk { display:flex; gap:6px; align-items:center; font-size:12px; color:var(--mute); }
+  #count { position:absolute; right:14px; bottom:10px; font-size:12px; color:var(--mute); pointer-events:none; }
+  #empty { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; color:var(--mute); padding:40px; pointer-events:none; }
+  details summary { cursor:pointer; color:var(--mute); font-size:12.5px; }
+  .steps { margin:6px 0 0; padding-left:18px; color:var(--mute); font-size:12.5px; }
+  @media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height:auto; } main { order:-1; height:55vh; } aside { border-right:0; } }
 </style>
 </head>
 <body>
 <aside>
-  <div><h1>Knotwork</h1><p class="note">A node-graph engine running in your browser as WebAssembly. Same engine and tools an agent uses.</p></div>
-  <div><h2>Example</h2><select id="example"></select></div>
-  <div><h2>Parameters</h2><div id="sliders"></div></div>
-  <div><h2>Find a component</h2>
+  <div>
+    <h1>Knotwork</h1>
+    <p class="note">A node-graph engine running in your browser as WebAssembly.</p>
+    <ol class="steps"><li>Pick an example, then drag its sliders.</li><li>Search for a component and add it.</li><li>Connect it using the dropdowns on its card.</li></ol>
+  </div>
+  <div class="pin"><h2>Example</h2><select id="example"></select><h2 style="margin-top:10px">Sliders</h2><div id="sliders"></div></div>
+  <div><h2>Add a component</h2>
     <input id="q" type="search" placeholder="what do you want to do? e.g. divide evenly">
     <ul id="hits"></ul>
-    <p class="note">Click a result to add it to the graph.</p></div>
-  <div><h2>Graph</h2><textarea id="graph" spellcheck="false"></textarea>
-    <label class="chk"><input type="checkbox" id="all"> also show every intermediate node's geometry</label>
-    <div id="status"></div></div>
+  </div>
+  <div><h2>Nodes</h2><div id="nodes"></div></div>
+  <details><summary>Graph as JSON (advanced)</summary>
+    <textarea id="graph" spellcheck="false"></textarea>
+    <p class="note">Edit, then click outside the box to apply. <button id="copy">Copy</button></p>
+  </details>
 </aside>
-<main><canvas id="view"></canvas><div id="hud">drag to rotate · wheel to zoom</div></main>
+<main>
+  <canvas id="view"></canvas>
+  <div id="banner"></div>
+  <div id="empty"><div>Nothing to draw yet.<br>Switch on <b>show</b> on a node that makes points or lines.</div></div>
+  <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
+</main>
 <script type="module">
 import { load, collect } from "./engine.js";
 import { EXAMPLES } from "./examples.js";
@@ -48,65 +80,87 @@ const canvas = $("view"), ctx = canvas.getContext("2d");
 const view = { yaw: -0.7, pitch: 1.0, zoom: 1 };
 let geometry = { points: [], lines: [] };
 let graph = null;
+let visibility = {};          // node id -> true/false; absent means "show only if nothing uses its output"
+const readouts = {};          // node id -> readout element
+const specs = {};
 
-for (const name of Object.keys(EXAMPLES)) $("example").add(new Option(name, name));
+for (const name of Object.keys(EXAMPLES)) $("example").add(new Option(name.replaceAll("_", " "), name));
 
-function status(text, err) { $("status").textContent = text; $("status").className = err ? "err" : ""; }
+function spec(id) { if (!(id in specs)) { const r = k.tool("describe_component", { id }); specs[id] = r.ok ? r.data : null; } return specs[id]; }
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); kids.forEach((c) => e.append(c)); return e; }
 
-function setGraph(g, rewriteText = true) {
-  graph = g;
-  if (rewriteText) $("graph").value = JSON.stringify(g, null, 2);
+// ---------- graph helpers ----------
+const sinkIds = () => new Set(graph.nodes.map((n) => n.id).filter((id) => !graph.wires.some((w) => w.from.split(".")[0] === id)));
+const isShown = (id) => (id in visibility ? visibility[id] : sinkIds().has(id));
+function downstream(id) {   // every node that (directly or not) depends on `id`
+  const out = new Set(), todo = [id];
+  while (todo.length) { const cur = todo.pop(); for (const w of graph.wires) if (w.from.split(".")[0] === cur) { const t = w.to.split(".")[0]; if (!out.has(t)) { out.add(t); todo.push(t); } } }
+  return out;
 }
-
-function buildSliders() {
-  const box = $("sliders"); box.innerHTML = "";
-  for (const n of graph.nodes.filter((n) => n.component === "number")) {
-    const v = Number(n.inputs?.value ?? 0);
-    const whole = Number.isInteger(v);
-    const max = Math.max(10, Math.abs(v) * 3), min = v < 0 ? -max : 0;
-    const row = document.createElement("div"); row.className = "slider";
-    row.innerHTML = `<span>${n.id}</span><input type="range" min="${min}" max="${max}" step="${whole ? 1 : 0.1}" value="${v}"><output>${v}</output>`;
-    const input = row.querySelector("input"), out = row.querySelector("output");
-    input.oninput = () => { n.inputs = { ...(n.inputs || {}), value: Number(input.value) }; out.textContent = input.value; $("graph").value = JSON.stringify(graph, null, 2); schedule(); };
-    box.append(row);
+function placeholder(p) {
+  const list = p.access === "list";
+  switch (p.type) {
+    case "number": return list ? [1, 2, 3] : 1;
+    case "bool": return list ? [true, false] : true;
+    case "text": return list ? ["a", "b"] : "text";
+    case "point": return list ? [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]] : [0, 0, 0];
+    case "vector": return list ? [[1, 0, 0], [0, 1, 0]] : [0, 0, 1];
+    case "line": return list ? [{ start: [0, 0, 0], end: [1, 0, 0] }] : { start: [0, 0, 0], end: [1, 0, 0] };
+    default: return list ? [1, 2, 3] : 1;
   }
-  if (!box.children.length) box.innerHTML = '<p class="note">This graph has no number nodes. Add one with the search below.</p>';
 }
+const compatible = (a, b) => a === b || a === "any" || b === "any";
 
+// ---------- running ----------
 let pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; run(); }); } }
 
+function showError(msg, nodeId) {
+  $("banner").textContent = msg; $("banner").style.display = "block";
+  document.querySelectorAll(".card.bad").forEach((c) => c.classList.remove("bad"));
+  const id = nodeId ?? (graph.nodes.map((n) => n.id).find((i) => msg.includes(`'${i}'`) || msg.includes(`'${i}.`)));
+  if (id) document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.classList.add("bad");
+}
+
+function summarise(value) {
+  const s = JSON.stringify(value);
+  return s.length > 70 ? s.slice(0, 67) + "…" : s;
+}
+
 function run() {
-  const r = k.tool("run_graph", { graph, show: $("all").checked ? "all" : "final" });
-  if (!r.ok) { status(r.data.error, true); return; }
-  geometry = collect(r.data.outputs);
-  status(`${geometry.points.length} points, ${geometry.lines.length} lines` + (r.data.truncated ? " (long lists cut)" : ""));
+  const r = k.tool("run_graph", { graph, show: "all" });
+  if (!r.ok) { showError(r.data.error); return; }   // keep the last good picture on screen
+  $("banner").style.display = "none";
+  document.querySelectorAll(".card.bad").forEach((c) => c.classList.remove("bad"));
+  const shown = Object.fromEntries(Object.entries(r.data.outputs).filter(([id]) => isShown(id)));
+  geometry = collect(shown);
+  $("count").textContent = `${geometry.points.length} points, ${geometry.lines.length} lines` + (r.data.truncated ? " (long lists cut)" : "");
+  $("empty").style.display = geometry.points.length + geometry.lines.length === 0 ? "flex" : "none";
+  for (const [id, ports] of Object.entries(r.data.outputs)) {
+    if (!readouts[id]) continue;
+    readouts[id].textContent = Object.entries(ports).map(([port, branches]) => {
+      const items = Object.values(branches).flat();
+      return `${port}: ${items.length} item${items.length === 1 ? "" : "s"}` + (items.length ? " → " + items.slice(0, 4).map(summarise).join(", ") + (items.length > 4 ? ", …" : "") : "");
+    }).join("  |  ");
+  }
   draw();
 }
 
+// ---------- drawing ----------
 function bounds() {
-  const pts = [...geometry.points.map((p) => p.p), ...geometry.lines.flatMap((l) => [l.a, l.b]), [0,0,0]];
-  const lo = [0,1,2].map((i) => Math.min(...pts.map((p) => p[i]))), hi = [0,1,2].map((i) => Math.max(...pts.map((p) => p[i])));
-  const c = lo.map((v, i) => (v + hi[i]) / 2);
-  const r = Math.max(1e-6, ...lo.map((v, i) => hi[i] - v)) / 2;
-  return { c, r };
+  const pts = [...geometry.points.map((p) => p.p), ...geometry.lines.flatMap((l) => [l.a, l.b]), [0, 0, 0]];
+  const lo = [0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i]))), hi = [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])));
+  return { c: lo.map((v, i) => (v + hi[i]) / 2), r: Math.max(1e-6, ...lo.map((v, i) => hi[i] - v)) / 2 };
 }
-
 function draw() {
   const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
+  canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   const { c, r } = bounds(), scale = (Math.min(w, h) * 0.4 / r) * view.zoom;
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
-  const P = (p) => {
-    const x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2];
-    const x1 = x * cy - y * sy, y1 = x * sy + y * cy;
-    return [w / 2 + x1 * scale, h / 2 - (z * cp + y1 * sp) * scale];
-  };
+  const P = (p) => { const x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2]; const x1 = x * cy - y * sy, y1 = x * sy + y * cy; return [w / 2 + x1 * scale, h / 2 - (z * cp + y1 * sp) * scale]; };
   const seg = (a, b, color, width) => { const [x1, y1] = P(a), [x2, y2] = P(b); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
   const axis = r * 0.6;
-  seg([0,0,0], [axis,0,0], "#d9534f", 1.5); seg([0,0,0], [0,axis,0], "#3d9970", 1.5); seg([0,0,0], [0,0,axis], "#1d5fd1", 1.5);
-  // Colour lines by length when they differ (cool = short, warm = long), so patterns show.
+  seg([0, 0, 0], [axis, 0, 0], "#d9534f", 1.5); seg([0, 0, 0], [0, axis, 0], "#3d9970", 1.5); seg([0, 0, 0], [0, 0, axis], "#1d5fd1", 1.5);
   const lens = geometry.lines.map((l) => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]));
   const lo = Math.min(...lens), hi = Math.max(...lens);
   const mix = (t) => { const a = [138, 164, 200], b = [232, 89, 12]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
@@ -114,48 +168,110 @@ function draw() {
   ctx.fillStyle = "#1d5fd1";
   for (const p of geometry.points) { const [x, y] = P(p.p); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.2832); ctx.fill(); }
 }
-
-// Interaction
 let drag = null;
 canvas.onpointerdown = (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
 canvas.onpointerup = () => { drag = null; };
-canvas.onpointermove = (e) => {
-  if (!drag) return;
-  view.yaw += (e.clientX - drag[0]) * 0.01;
-  view.pitch = Math.max(0, Math.min(Math.PI / 2, view.pitch + (e.clientY - drag[1]) * 0.01));
-  drag = [e.clientX, e.clientY]; draw();
-};
+canvas.onpointermove = (e) => { if (!drag) return; view.yaw += (e.clientX - drag[0]) * 0.01; view.pitch = Math.max(0, Math.min(Math.PI / 2, view.pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw(); };
 canvas.onwheel = (e) => { e.preventDefault(); view.zoom = Math.max(0.2, Math.min(8, view.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
 addEventListener("resize", draw);
 
-$("example").onchange = () => { setGraph(structuredClone(EXAMPLES[$("example").value])); buildSliders(); run(); };
-$("all").onchange = run;
-$("graph").oninput = () => {
-  try { graph = JSON.parse($("graph").value); } catch (e) { status("not valid JSON: " + e.message, true); return; }
-  schedule();
-};
-$("graph").onchange = buildSliders;
+// ---------- the page's controls ----------
+const syncJson = () => { $("graph").value = JSON.stringify(graph, null, 2); };
+function structureChanged() { syncJson(); renderNodes(); buildSliders(); run(); }
 
+function buildSliders() {
+  const box = $("sliders"); box.innerHTML = "";
+  for (const n of graph.nodes.filter((n) => n.component === "number")) {
+    const v = Number(n.inputs?.value ?? 0), whole = Number.isInteger(v), max = Math.max(10, Math.abs(v) * 3), min = v < 0 ? -max : 0;
+    const input = el("input", { type: "range", min, max, step: whole ? 1 : 0.1, value: v }), out = el("output", { textContent: v });
+    input.oninput = () => { n.inputs = { ...(n.inputs || {}), value: Number(input.value) }; out.textContent = input.value; syncJson(); const f = document.querySelector(`.card[data-id="${CSS.escape(n.id)}"] input[data-port="value"]`); if (f) f.value = input.value; schedule(); };
+    box.append(el("div", { className: "slider" }, el("span", { textContent: n.id }), input, out));
+  }
+  if (!box.children.length) box.append(el("p", { className: "note", textContent: "This graph has no number nodes. Add a “number” component to get a slider." }));
+}
+
+function literalControl(n, p) {
+  const cur = n.inputs?.[p.name];
+  const set = (v) => { n.inputs = { ...(n.inputs || {}) }; if (v === undefined) delete n.inputs[p.name]; else n.inputs[p.name] = v; syncJson(); schedule(); };
+  const hint = p.default !== null && p.default !== undefined ? `default ${JSON.stringify(p.default)}` : "";
+  if (p.type === "number" && p.access !== "list") {
+    const i = el("input", { type: "number", step: "any", placeholder: hint, value: cur ?? "" }); i.dataset.port = p.name;
+    i.oninput = () => set(i.value === "" ? undefined : Number(i.value)); return i;
+  }
+  if (p.type === "bool" && p.access !== "list") {
+    const i = el("input", { type: "checkbox", checked: cur ?? p.default ?? false }); i.onchange = () => set(i.checked); return i;
+  }
+  const i = el("input", { type: "text", placeholder: hint, value: cur === undefined ? "" : JSON.stringify(cur), title: p.description });
+  i.oninput = () => { if (i.value.trim() === "") { i.classList.remove("badjson"); set(undefined); return; } try { set(JSON.parse(i.value)); i.classList.remove("badjson"); } catch { i.classList.add("badjson"); } };
+  return i;
+}
+
+function renderNodes() {
+  const box = $("nodes"); box.innerHTML = ""; for (const key of Object.keys(readouts)) delete readouts[key];
+  for (const n of graph.nodes) {
+    const sp = spec(n.component);
+    const card = el("div", { className: "card" }); card.dataset.id = n.id;
+    const eye = el("input", { type: "checkbox", checked: isShown(n.id) }); eye.onchange = () => { visibility[n.id] = eye.checked; run(); };
+    const del = el("button", { textContent: "✕", title: "Remove this node" }); del.onclick = () => { graph.nodes = graph.nodes.filter((m) => m !== n); graph.wires = graph.wires.filter((w) => w.from.split(".")[0] !== n.id && w.to.split(".")[0] !== n.id); delete visibility[n.id]; structureChanged(); };
+    card.append(el("div", { className: "top" }, el("span", { className: "name", textContent: n.component }), el("span", { className: "id", textContent: n.id }), el("label", { className: "eye", title: "Draw this node's points and lines" }, eye, "show"), del));
+    if (sp) card.append(el("div", { className: "desc", title: sp.description, textContent: sp.description.split(/(?<=\.)\s/)[0] }));
+    for (const p of sp?.inputs ?? []) {
+      const wire = graph.wires.find((w) => w.to === `${n.id}.${p.name}`);
+      const sel = el("select", { title: "Where this input comes from" });
+      sel.append(new Option("a value", ""));
+      const bad = downstream(n.id);
+      for (const m of graph.nodes) {
+        if (m === n || bad.has(m.id)) continue;
+        for (const o of spec(m.component)?.outputs ?? []) if (compatible(o.type, p.type)) sel.append(new Option(`← ${m.id}.${o.name}`, `${m.id}.${o.name}`));
+      }
+      sel.value = wire ? wire.from : "";
+      sel.onchange = () => {
+        graph.wires = graph.wires.filter((w) => w.to !== `${n.id}.${p.name}`);
+        n.inputs = { ...(n.inputs || {}) };
+        if (sel.value) { graph.wires.push({ from: sel.value, to: `${n.id}.${p.name}` }); delete n.inputs[p.name]; }
+        else if (p.default === null || p.default === undefined) n.inputs[p.name] = placeholder(p);
+        structureChanged();
+      };
+      const ctl = el("div", { className: "ctl" }, sel);
+      if (!wire) ctl.append(literalControl(n, p));
+      card.append(el("div", { className: "port" }, el("label", { title: p.description }, p.name, " ", el("small", { textContent: p.type + (p.access === "list" ? " list" : "") })), ctl));
+    }
+    const ro = el("div", { className: "readout", textContent: "…" }); readouts[n.id] = ro; card.append(ro);
+    box.append(card);
+  }
+}
+
+function addNode(componentId) {
+  const sp = spec(componentId); if (!sp) return;
+  let i = 1; while (graph.nodes.some((n) => n.id === `${componentId}_${i}`)) i++;
+  const inputs = {};
+  for (const p of sp.inputs) if (p.default === null || p.default === undefined) inputs[p.name] = placeholder(p);
+  const node = { id: `${componentId}_${i}`, component: componentId, inputs };
+  graph.nodes.push(node);
+  structureChanged();
+  const card = document.querySelector(`.card[data-id="${CSS.escape(node.id)}"]`);
+  card?.scrollIntoView({ block: "nearest", behavior: "smooth" }); card?.classList.add("flash"); setTimeout(() => card?.classList.remove("flash"), 1500);
+}
+
+function setGraph(g) { graph = g; visibility = {}; $("banner").style.display = "none"; structureChanged(); }
+
+$("example").onchange = () => setGraph(structuredClone(EXAMPLES[$("example").value]));
+$("graph").onchange = () => {
+  try { const g = JSON.parse($("graph").value); if (!Array.isArray(g.nodes)) throw new Error("it needs a \"nodes\" list"); g.wires ??= []; graph = g; visibility = {}; renderNodes(); buildSliders(); run(); }
+  catch (e) { showError("The JSON isn't valid: " + e.message); }
+};
+$("copy").onclick = () => navigator.clipboard?.writeText($("graph").value);
 $("q").oninput = () => {
-  const q = $("q").value.trim(), ul = $("hits"); ul.innerHTML = "";
-  if (q.length < 3) return;
+  const q = $("q").value.trim(), ul = $("hits"); ul.innerHTML = ""; if (q.length < 3) return;
   const r = k.tool("search_components", { query: q, limit: 6 });
   for (const h of r.data.results || []) {
-    const li = document.createElement("li");
-    li.innerHTML = `<b></b><small></small>`;
-    li.querySelector("b").textContent = `${h.id}  (${h.inputs.join(", ")} → ${h.outputs.join(", ")})`;
-    li.querySelector("small").textContent = h.description;
-    li.onclick = () => {
-      let i = 1; while (graph.nodes.some((n) => n.id === `${h.id}_${i}`)) i++;
-      graph.nodes.push({ id: `${h.id}_${i}`, component: h.id });
-      setGraph(graph); buildSliders(); run();
-    };
-    ul.append(li);
+    const li = el("li", {}, el("b", { textContent: h.id }), el("small", { textContent: h.description }));
+    li.onclick = () => addNode(h.id); ul.append(li);
   }
-  if (!ul.children.length) ul.innerHTML = '<li style="cursor:default">no match; try other words</li>';
+  if (!ul.children.length) ul.append(el("li", { textContent: "No match. Try different words.", style: "cursor:default" }));
 };
 
-setGraph(structuredClone(EXAMPLES.fan)); buildSliders(); run();
+setGraph(structuredClone(EXAMPLES.fan));
 </script>
 </body>
 </html>
