@@ -4,7 +4,7 @@
 
 - **Value / ValueType** (`value.rs`): number, bool, text, point, line. A wire can only join ports of the same type. There is no implicit conversion yet.
 - **Tree / Path** (`tree.rs`): values grouped into branches addressed by a path such as `{0;2}`. A single value is a tree with one branch holding one item.
-- **Component / ComponentSpec** (`component.rs`): a component describes itself (id, name, category, description, keywords, typed ports with defaults) and computes one set of matched input items at a time. The engine handles trees and list matching, so components stay simple.
+- **Component / ComponentSpec** (`component.rs`): a component describes itself (id, name, category, description, keywords, typed ports with defaults and an access mode) and runs in one of two modes. *Item* components compute one set of matched input items at a time. *Branch* components (those with a list input) receive a whole list. The engine handles trees and list matching, so components stay simple.
 - **Catalog** (`catalog.rs`): the only components that exist, with task search.
 - **GraphFile** (`graph.rs`): the JSON format. Nodes may give literal values for unwired inputs. Wires are `node.port -> node.port`.
 - **evaluate / apply** (`eval.rs`): validation, ordering and execution.
@@ -27,6 +27,10 @@ For one component:
 3. Within a branch, the lists are matched by the longest one. Shorter lists repeat their last item.
 4. If any input list is empty, the result for that branch is empty and the component does not run.
 
+### Branch components
+
+A component with a list input (for example `sum` or `shift`) runs once per branch path instead of once per item. List inputs receive the whole branch. Every other input must hold exactly one item in that branch; more than one is an error, and none gives an empty result. Outputs go to the same branch path. `gh-rs components describe <id>` states which rule applies.
+
 This is a simplified version of how Grasshopper matches lists. It is deliberately strict so that surprises become errors.
 
 ## Literals
@@ -35,6 +39,6 @@ A JSON array is a list of items. An array of three numbers for a `point` input i
 
 ## Known limits
 
-- All component inputs are item access; there are no components that take a whole list yet.
+- Ports have fixed types, so list components currently work on lists of numbers only. Generic ports are planned.
 - No geometry beyond points and lines.
 - Components with no inputs are not supported.

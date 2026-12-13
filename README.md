@@ -2,7 +2,7 @@
 
 A small Grasshopper-style node-graph engine in Rust, built so that **choosing the right component is not a guess**.
 
-> Status: early prototype (stage 1). It runs graphs of 10 starter components from a JSON file. There is no geometry kernel, no viewer and no agent server yet. See [ROADMAP.md](ROADMAP.md).
+> Status: early prototype (stage 2 of 5). It runs graphs of 29 components (math, lists, points and lines) from a JSON file. There is no full geometry kernel, no viewer and no agent server yet. The aim is a general Grasshopper-style engine; the catalog is the rule it grows by. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
@@ -25,6 +25,7 @@ cargo run -p gh-cli -- components search divide evenly
 cargo run -p gh-cli -- components describe range
 cargo run -p gh-cli -- run examples/hello.json
 cargo run -p gh-cli -- run examples/hello.json --json
+cargo run -p gh-cli -- run examples/polyline_stats.json
 ```
 
 `examples/hello.json` builds six points along a line and measures each one's distance from the origin:

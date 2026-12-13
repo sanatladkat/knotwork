@@ -62,3 +62,21 @@ fn errors_exit_nonzero_with_a_clear_message() {
     assert!(!ok);
     assert!(err.contains("cannot read"), "{err}");
 }
+
+#[test]
+fn list_components_example_gives_hand_checked_numbers() {
+    let (ok, out, err) = stdout(
+        bin()
+            .args(["run"])
+            .arg(example("polyline_stats.json"))
+            .arg("--json"),
+    );
+    assert!(ok, "{err}");
+    let v: serde_json::Value = serde_json::from_str(&out).expect("valid json");
+    // Line (0,0,0)->(12,5,0) has length 13; six segments give x = 0,2,...,12 (7 points).
+    assert_eq!(v["len"]["length"]["{0}"][0], 13.0);
+    assert_eq!(v["total_x"]["total"]["{0}"][0], 42.0);
+    assert_eq!(v["mean_x"]["average"]["{0}"][0], 6.0);
+    assert_eq!(v["count"]["length"]["{0}"][0], 7.0);
+    assert_eq!(v["last_x"]["item"]["{0}"][0], 12.0);
+}

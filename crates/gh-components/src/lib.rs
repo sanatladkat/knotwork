@@ -4,17 +4,24 @@
 //! for the task. The test suite checks that each one really produces what it declares.
 
 mod geometry;
+mod lists;
 mod math;
 mod sets;
 
 use gh_core::{
-    Catalog, ComponentError, ComponentSpec, ComputeResult, FnComponent, Point3, PortSpec, Value,
+    BranchFnComponent, Catalog, ComponentError, ComponentSpec, ComputeResult, FnComponent, Point3,
+    PortSpec, Value,
 };
 
 /// A catalog with every standard component registered.
 pub fn standard_catalog() -> Catalog {
     let mut c = Catalog::new();
-    for add in [math::register, sets::register, geometry::register] {
+    for add in [
+        math::register,
+        sets::register,
+        lists::register,
+        geometry::register,
+    ] {
         add(&mut c);
     }
     c
@@ -42,12 +49,23 @@ pub(crate) fn spec(
     }
 }
 
+/// Register an item-mode component.
 pub(crate) fn add<F>(c: &mut Catalog, s: ComponentSpec, f: F)
 where
     F: Fn(&[Value]) -> ComputeResult + Send + Sync + 'static,
 {
     let id = s.id.clone();
     c.register(FnComponent::new(s, f))
+        .unwrap_or_else(|e| panic!("duplicate standard component {id}: {e}"));
+}
+
+/// Register a branch-mode component (one with a list input).
+pub(crate) fn add_branch<F>(c: &mut Catalog, s: ComponentSpec, f: F)
+where
+    F: Fn(&[&[Value]]) -> ComputeResult + Send + Sync + 'static,
+{
+    let id = s.id.clone();
+    c.register(BranchFnComponent::new(s, f))
         .unwrap_or_else(|e| panic!("duplicate standard component {id}: {e}"));
 }
 
@@ -58,9 +76,35 @@ pub(crate) fn num(v: &Value) -> Result<f64, ComponentError> {
     }
 }
 
+pub(crate) fn boolean(v: &Value) -> Result<bool, ComponentError> {
+    match v {
+        Value::Bool(b) => Ok(*b),
+        other => Err(format!("expected true or false, got {}", other.ty()).into()),
+    }
+}
+
 pub(crate) fn point(v: &Value) -> Result<Point3, ComponentError> {
     match v {
         Value::Point(p) => Ok(*p),
         other => Err(format!("expected a point, got {}", other.ty()).into()),
     }
+}
+
+pub(crate) fn line_ends(v: &Value) -> Result<(Point3, Point3), ComponentError> {
+    match v {
+        Value::Line { start, end } => Ok((*start, *end)),
+        other => Err(format!("expected a line, got {}", other.ty()).into()),
+    }
+}
+
+pub(crate) fn numbers(list: &[Value]) -> Result<Vec<f64>, ComponentError> {
+    list.iter().map(num).collect()
+}
+
+/// A whole number, checked so that fractions are rejected instead of silently rounded.
+pub(crate) fn whole(n: f64, what: &str) -> Result<i64, ComponentError> {
+    if n.fract() != 0.0 || n.abs() > 1e9 {
+        return Err(format!("{what} must be a whole number, got {n}").into());
+    }
+    Ok(n as i64)
 }

@@ -58,6 +58,7 @@ fn port_json(p: &PortSpec) -> serde_json::Value {
         "type": p.ty.name(),
         "description": p.description,
         "default": p.default.as_ref().map(|d| d.to_json()),
+        "access": p.access.to_string(),
     })
 }
 
@@ -68,6 +69,8 @@ fn spec_json(s: &ComponentSpec) -> serde_json::Value {
         "category": s.category,
         "description": s.description,
         "keywords": s.keywords,
+        "mode": if s.is_branch() { "branch" } else { "item" },
+        "tree_behavior": s.tree_behavior(),
         "inputs": s.inputs.iter().map(port_json).collect::<Vec<_>>(),
         "outputs": s.outputs.iter().map(port_json).collect::<Vec<_>>(),
     })
@@ -120,9 +123,15 @@ fn search(catalog: &Catalog, query: &str, json: bool) -> String {
 }
 
 fn describe(catalog: &Catalog, id: &str, json: bool) -> Result<String, String> {
-    let c = catalog
-        .get(id)
-        .ok_or_else(|| format!("no component '{id}'. Try: gh-rs components search <words>"))?;
+    let c = catalog.get(id).ok_or_else(|| {
+        let near = catalog.suggest(id);
+        let hint = if near.is_empty() {
+            String::new()
+        } else {
+            format!(" Did you mean: {}?", near.join(", "))
+        };
+        format!("no component '{id}'.{hint} Try: gh-rs components search <words>")
+    })?;
     let s = c.spec();
     if json {
         return Ok(pretty(&spec_json(s)));
@@ -133,13 +142,19 @@ fn describe(catalog: &Catalog, id: &str, json: bool) -> Result<String, String> {
             .as_ref()
             .map(|d| format!(" (default {d})"))
             .unwrap_or_default();
+        let whole = if p.access == gh_core::Access::List {
+            " [whole list]"
+        } else {
+            ""
+        };
         format!(
-            "    {:<10} {:<7} {}{}",
-            p.name, p.ty, p.description, default
+            "    {:<10} {:<7} {}{}{}",
+            p.name, p.ty, p.description, whole, default
         )
     };
     let mut out = format!("{} ({})\n{}\n", s.id, s.category, s.description);
     out.push_str(&format!("also known as: {}\n", s.keywords.join(", ")));
+    out.push_str(&format!("lists and trees: {}\n", s.tree_behavior()));
     out.push_str("inputs:\n");
     out.push_str(&s.inputs.iter().map(port).collect::<Vec<_>>().join("\n"));
     out.push_str("\noutputs:\n");

@@ -1,0 +1,25 @@
+{
+  "nodes": [
+    { "id": "a", "component": "construct_point", "inputs": { "x": 0, "y": 0, "z": 0 } },
+    { "id": "b", "component": "construct_point", "inputs": { "x": 12, "y": 5, "z": 0 } },
+    { "id": "seg", "component": "line" },
+    { "id": "pts", "component": "divide_line", "inputs": { "segments": 6 } },
+    { "id": "xyz", "component": "deconstruct_point" },
+    { "id": "total_x", "component": "sum" },
+    { "id": "mean_x", "component": "average" },
+    { "id": "count", "component": "length" },
+    { "id": "last_x", "component": "list_item", "inputs": { "index": -1 } },
+    { "id": "len", "component": "line_length" }
+  ],
+  "wires": [
+    { "from": "a.point", "to": "seg.start" },
+    { "from": "b.point", "to": "seg.end" },
+    { "from": "seg.line", "to": "pts.line" },
+    { "from": "seg.line", "to": "len.line" },
+    { "from": "pts.points", "to": "xyz.point" },
+    { "from": "xyz.x", "to": "total_x.values" },
+    { "from": "xyz.x", "to": "mean_x.values" },
+    { "from": "xyz.x", "to": "count.values" },
+    { "from": "xyz.x", "to": "last_x.values" }
+  ]
+}

@@ -6,24 +6,33 @@ Each stage should be finished and tested before the next one starts.
 - [x] Typed values, data trees with paths, list matching
 - [x] Self-describing components and a searchable catalog
 - [x] JSON graph format with validation (types, ports, cycles, duplicate wires)
-- [x] 10 starter components: number, series, range, add, subtract, multiply, divide, construct_point, distance, line
 - [x] CLI: run, list, search, describe, with `--json`
 - [x] Test that every component produces what it declares
 
-## Stage 2: a catalog that is hard to get wrong
-- [ ] More components (lists, vectors, transforms, polylines, simple meshes)
-- [ ] List-access components (sum, length, sort, shift)
-- [ ] Documented tree behaviour per component, checked by tests
-- [ ] Better search (synonyms, "did you mean")
+## Stage 2: a catalog that is hard to get wrong (done)
+- [x] 29 components: math (add, subtract, multiply, divide, power, modulo, minimum, maximum, negate, absolute), sets (number, series, range), lists (sum, length, average, reverse, sort, list_item, shift), geometry (construct/deconstruct/move/midpoint/interpolate point, distance, line, line_length, divide_line)
+- [x] Branch-mode components that take a whole list, with strict rules for the other inputs
+- [x] The way each component treats lists and trees is stated in `describe` and checked by tests
+- [x] Search: whole-phrase keyword matches, plural tolerance, short words ignored; "did you mean" for unknown components
 
-## Stage 3: agents and a measurable claim
+## Stage 3: general-purpose building blocks
+Grasshopper is broad, so this stage widens the engine and the catalog together. The catalog stays the rule: nothing is added without a description, keywords, typed ports and a test.
+- [ ] Generic list components that work on any value type (needs generic ports)
+- [ ] Vectors, planes, transforms
+- [ ] Polylines and simple meshes, with a decision recorded on which geometry crates to use
+- [ ] Booleans, comparisons and conditional logic (`if`, `equals`, `larger than`, `cull pattern`)
+- [ ] Text components
+- [ ] Item-count mismatch rules for list-mode inputs beyond the current strict single-item rule
+
+## Stage 4: agents and a measurable claim
 - [ ] MCP server over the catalog and evaluator
 - [ ] Benchmark: given a task description, how often does an agent pick the correct components using the catalog, compared with free-text generation? Publish the method and the numbers, including bad ones.
 
-## Stage 4: reach
+## Stage 5: reach
 - [ ] WASM build
 - [ ] Minimal browser viewer
 - [ ] glTF export
 
-## Not planned
-A full B-rep geometry kernel, NURBS or booleans. These are large projects of their own.
+## Open questions
+- **Geometry.** A full B-rep kernel (NURBS, booleans, fillets) is a very large project. Options are to stay with points, lines, polylines and meshes, to bind an existing kernel, or to wait for a Rust one to mature.
+- **Compatibility.** Reading Grasshopper's own file format is not planned until the engine is stable.

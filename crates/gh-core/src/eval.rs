@@ -3,10 +3,15 @@
 //! List matching ("longest list"): for one component, if every input has a single
 //! branch, that branch is used for all of them. If some inputs have several
 //! branches, the component runs once per branch path, and single-branch inputs
-//! are reused for every path. Within a branch, shorter lists repeat their last item.
+//! are reused for every path.
+//!
+//! Item components then match the lists within a branch by the longest one; shorter
+//! lists repeat their last item. Branch components (those with a list input) run once
+//! per branch path instead: list inputs get the whole branch, item inputs must hold
+//! exactly one item.
 
 use crate::catalog::Catalog;
-use crate::component::Component;
+use crate::component::{Access, Component, ComponentSpec};
 use crate::graph::GraphFile;
 use crate::tree::{Path, Tree};
 use crate::value::{Value, ValueType};
@@ -19,6 +24,7 @@ pub enum EvalError {
     UnknownComponent {
         node: String,
         component: String,
+        suggestions: Vec<String>,
     },
     BadWireEnd(String),
     UnknownNode {
@@ -63,10 +69,20 @@ impl fmt::Display for EvalError {
         use EvalError::*;
         match self {
             DuplicateNode(n) => write!(f, "node id '{n}' is used more than once"),
-            UnknownComponent { node, component } => write!(
-                f,
-                "node '{node}' uses component '{component}', which does not exist in the catalog"
-            ),
+            UnknownComponent {
+                node,
+                component,
+                suggestions,
+            } => {
+                write!(
+                    f,
+                    "node '{node}' uses component '{component}', which does not exist in the catalog"
+                )?;
+                if !suggestions.is_empty() {
+                    write!(f, ". Did you mean: {}?", suggestions.join(", "))?;
+                }
+                Ok(())
+            }
             BadWireEnd(s) => write!(f, "'{s}' is not in the form 'node.port'"),
             UnknownNode { wire, node } => {
                 write!(f, "wire '{wire}' refers to unknown node '{node}'")
@@ -147,6 +163,7 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
             .ok_or_else(|| EvalError::UnknownComponent {
                 node: n.id.clone(),
                 component: n.component.clone(),
+                suggestions: catalog.suggest(&n.component),
             })?;
         comps.push(c);
     }
@@ -300,11 +317,40 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
 
 const EMPTY: &[Value] = &[];
 
+/// Append one component result to the output trees, checking it against the spec.
+fn record(
+    spec: &ComponentSpec,
+    produced: Vec<Vec<Value>>,
+    outs: &mut [Tree],
+    path: &Path,
+) -> Result<(), String> {
+    if produced.len() != outs.len() {
+        return Err(format!(
+            "{} returned {} outputs but declares {}",
+            spec.id,
+            produced.len(),
+            outs.len()
+        ));
+    }
+    for (k, (o, vals)) in outs.iter_mut().zip(produced).enumerate() {
+        if let Some(bad) = vals.iter().find(|v| v.ty() != spec.outputs[k].ty) {
+            return Err(format!(
+                "{} output '{}' is declared {} but produced {}",
+                spec.id,
+                spec.outputs[k].name,
+                spec.outputs[k].ty,
+                bad.ty()
+            ));
+        }
+        o.extend(path, vals);
+    }
+    Ok(())
+}
+
 /// Run one component over its input trees, with list matching.
 pub fn apply(comp: &dyn Component, inputs: &[Tree]) -> Result<Vec<Tree>, String> {
     let spec = comp.spec();
-    let n_out = spec.outputs.len();
-    let mut outs = vec![Tree::new(); n_out];
+    let mut outs = vec![Tree::new(); spec.outputs.len()];
 
     let mut driver: BTreeSet<Path> = BTreeSet::new();
     for t in inputs {
@@ -342,6 +388,33 @@ pub fn apply(comp: &dyn Component, inputs: &[Tree]) -> Result<Vec<Tree>, String>
         for o in outs.iter_mut() {
             o.extend(path, std::iter::empty());
         }
+
+        if spec.is_branch() {
+            let mut skip = false;
+            for (p, l) in spec.inputs.iter().zip(&lists) {
+                if p.access == Access::Item {
+                    match l.len() {
+                        0 => skip = true,
+                        1 => {}
+                        n => {
+                            return Err(format!(
+                                "input '{}' of {} takes a single item but has {} at path {}",
+                                p.name, spec.id, n, path
+                            ));
+                        }
+                    }
+                }
+            }
+            if skip {
+                continue;
+            }
+            let produced = comp
+                .compute_branch(&lists)
+                .map_err(|e| format!("{} at path {path}: {e}", spec.id))?;
+            record(spec, produced, &mut outs, path)?;
+            continue;
+        }
+
         if lists.is_empty() || lists.iter().any(|l| l.is_empty()) {
             continue;
         }
@@ -354,26 +427,7 @@ pub fn apply(comp: &dyn Component, inputs: &[Tree]) -> Result<Vec<Tree>, String>
             let produced = comp
                 .compute(&args)
                 .map_err(|e| format!("{} at path {path}, item {i}: {e}", spec.id))?;
-            if produced.len() != n_out {
-                return Err(format!(
-                    "{} returned {} outputs but declares {}",
-                    spec.id,
-                    produced.len(),
-                    n_out
-                ));
-            }
-            for (k, (o, vals)) in outs.iter_mut().zip(produced).enumerate() {
-                if let Some(bad) = vals.iter().find(|v| v.ty() != spec.outputs[k].ty) {
-                    return Err(format!(
-                        "{} output '{}' is declared {} but produced {}",
-                        spec.id,
-                        spec.outputs[k].name,
-                        spec.outputs[k].ty,
-                        bad.ty()
-                    ));
-                }
-                o.extend(path, vals);
-            }
+            record(spec, produced, &mut outs, path)?;
         }
     }
     Ok(outs)
