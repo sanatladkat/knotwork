@@ -1,0 +1,1 @@
+{"nodes":[{"id":"nums","component":"range","inputs":{"start":1,"stop":5,"step":1}},{"id":"result","component":"multiply","inputs":{}}],"wires":[{"from":"nums.list","to":"result.a"},{"from":"nums.list","to":"result.b"}]}

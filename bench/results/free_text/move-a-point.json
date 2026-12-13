@@ -1,0 +1,1 @@
+{"nodes":[{"id":"vec","component":"vector_xyz","inputs":{"x":2,"y":0,"z":-1}},{"id":"result","component":"move","inputs":{"geometry":[1,1,1]}}],"wires":[{"from":"vec.vector","to":"result.motion"}]}

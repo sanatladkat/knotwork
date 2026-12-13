@@ -1,0 +1,1 @@
+{"nodes":[{"id":"line","component":"line","inputs":{"start":[0,0,0],"end":[8,0,0]}},{"id":"result","component":"divide_curve","inputs":{"count":4}}],"wires":[{"from":"line.line","to":"result.curve"}]}

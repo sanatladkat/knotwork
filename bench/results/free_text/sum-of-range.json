@@ -1,0 +1,1 @@
+{"nodes":[{"id":"r","component":"range","inputs":{"start":0,"end":100,"steps":4}},{"id":"result","component":"sum","inputs":{}}],"wires":[{"from":"r.values","to":"result.values"}]}

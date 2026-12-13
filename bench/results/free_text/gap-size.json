@@ -1,0 +1,1 @@
+{"nodes":[{"id":"sub","component":"subtract","inputs":{"a":3,"b":10}},{"id":"result","component":"abs","inputs":{}}],"wires":[{"from":"sub.result","to":"result.value"}]}

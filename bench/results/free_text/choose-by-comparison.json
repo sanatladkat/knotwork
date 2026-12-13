@@ -1,0 +1,1 @@
+{"nodes":[{"id":"cmp","component":"larger_than","inputs":{"a":7,"b":5}},{"id":"result","component":"if","inputs":{"then":100,"else":200}}],"wires":[{"from":"cmp.result","to":"result.condition"}]}

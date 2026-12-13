@@ -1,0 +1,1 @@
+{"nodes":[{"id":"range","component":"range","inputs":{"start":1,"stop":6,"step":1}},{"id":"result","component":"reverse_list","inputs":{}}],"wires":[{"from":"range.list","to":"result.list"}]}

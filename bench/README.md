@@ -27,3 +27,22 @@ Each answer is put in the first bucket that applies: `missing`, `unreadable` (no
 ## Limits
 
 16 tasks is small, so report counts, not percentages, and repeat runs before drawing conclusions. The tasks are public, so a model trained after publication may have seen them. The tasks and the catalog were written by the same person, which favours the catalog arm. Publish the answer files with the numbers, including bad results.
+
+## Results: run 1 (basic tasks)
+
+One run, 16 tasks, one agent per task and arm, the same mid-size model in both arms, run on 2026-12-13. Answer files are in `bench/results/`.
+
+| | free text | catalog |
+|---|---|---|
+| correct | 5 | 16 |
+| hallucinated component | 6 | 0 |
+| invalid (wrong port names) | 5 | 0 |
+| wrong value | 0 | 0 |
+
+Free text failed mostly by inventing names that look reasonable (`mean`, `max`, `abs`, `divide_curve`, `reverse_list`) or by guessing port names (`list`, `else`, `end`). It never produced a wrong answer from a graph that ran.
+
+What this does and does not show:
+- The tasks are basic: one to three components each. They show that an agent cannot guess this catalog's names, which is expected for any new library. They say nothing about harder, real design work.
+- The catalog arm used the command line (`components search`, `describe`, `run`), not the MCP server. Both expose the same catalog, but the server itself was not part of this run.
+- The catalog arm could run its graph and see the value before answering, which the free-text arm could not. Part of the gap is that self-check, not only the catalog. A fairer control would give the free-text arm a runner too.
+- Tasks, catalog and graph format were written by the same person. One run, no repeats.

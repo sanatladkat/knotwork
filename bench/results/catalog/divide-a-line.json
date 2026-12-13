@@ -1,0 +1,1 @@
+{"nodes":[{"id":"l","component":"line","inputs":{"start":[0,0,0],"end":[8,0,0]}},{"id":"result","component":"divide_line","inputs":{"segments":4}}],"wires":[{"from":"l.line","to":"result.line"}]}

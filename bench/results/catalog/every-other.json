@@ -1,0 +1,1 @@
+{"nodes":[{"id":"s","component":"series","inputs":{"start":10,"step":5,"count":6}},{"id":"result","component":"cull_pattern","inputs":{"pattern":[true,false]}}],"wires":[{"from":"s.series","to":"result.values"}]}
