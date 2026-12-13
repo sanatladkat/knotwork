@@ -22,7 +22,9 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 - [x] Trigonometry, remap, clamp; grid and circle point sets; rotate and scale about a point
 - [x] Vectors: make, split, between points, add, scale, length, unit, dot, cross, move a point along one (written `{"vector": [x, y, z]}` so they are never confused with points)
 - [ ] Planes; general transforms
-- [ ] Polylines and simple meshes, with a decision recorded on which geometry crates to use
+- [x] Decision: do not write a geometry kernel. Wrap existing Rust crates behind catalog components, so each one still has a description, typed ports and tests. First one: `offset_polygon`, on the `i_overlay` crate (adds about 230 KB to the WebAssembly file, 208 KB gzipped in total).
+- [ ] More flat geometry from the same crate: union, difference, intersection; Voronoi and Delaunay; tiling
+- [ ] Polylines and simple meshes
 - [ ] Text components
 - [ ] Tree operations (flatten, graft, simplify, path mapping)
 - [ ] Item-count mismatch rules for list-mode inputs beyond the current strict single-item rule

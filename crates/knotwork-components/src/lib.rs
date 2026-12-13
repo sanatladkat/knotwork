@@ -7,6 +7,7 @@ mod geometry;
 mod lists;
 mod logic;
 mod math;
+mod polygons;
 mod sets;
 mod vectors;
 
@@ -25,6 +26,7 @@ pub fn standard_catalog() -> Catalog {
         logic::register,
         geometry::register,
         vectors::register,
+        polygons::register,
     ] {
         add(&mut c);
     }

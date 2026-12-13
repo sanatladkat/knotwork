@@ -34,7 +34,7 @@ fn every_component_is_documented() {
     // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
     assert_eq!(
         cat.len(),
-        59,
+        60,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {
@@ -71,6 +71,20 @@ fn every_component_is_documented() {
                 p.name
             );
         }
+    }
+}
+
+/// Lists that must have real structure to mean anything (three equal points are not a polygon).
+/// Every other list input is exercised with three copies of the sample value.
+fn structured_list(id: &str) -> Option<Vec<Value>> {
+    match id {
+        "offset_polygon" => Some(
+            [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]
+                .iter()
+                .map(|p| Value::Point(Point3::new(p[0], p[1], 0.0)))
+                .collect(),
+        ),
+        _ => None,
     }
 }
 
@@ -112,7 +126,7 @@ fn run_sample(
             .iter()
             .zip(&singles)
             .map(|(p, v)| match p.access {
-                Access::List => vec![v.clone(); 3],
+                Access::List => structured_list(id).unwrap_or_else(|| vec![v.clone(); 3]),
                 Access::Item => vec![v.clone()],
             })
             .collect();

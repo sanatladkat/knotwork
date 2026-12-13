@@ -6,6 +6,7 @@ repository.workspace = true
 description = "The standard component set for knotwork-core"
 
 [dependencies]
+i_overlay = "9.3.0"
 knotwork-core.workspace = true
 
 [dev-dependencies]
