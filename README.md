@@ -16,7 +16,18 @@ knotwork tries a different approach:
 - Wires are **type-checked** before anything runs, and every error names the node and port.
 - A test checks that **every component produces exactly what it declares**.
 
-## Try it
+## Install
+
+Download a build for Linux, Windows or macOS (Apple silicon) from the [Releases page](https://github.com/sanatladkat/knotwork/releases). Each archive holds two programs, `knotwork` (command line) and `knotwork-mcp` (agent server), plus the example graphs. No Rust needed.
+
+```sh
+knotwork components search divide evenly
+knotwork run examples/hello.json
+```
+
+Or build from source (Rust, edition 2024): the commands in the next section.
+
+## Try it from source
 
 Requires Rust (edition 2024).
 
@@ -49,12 +60,23 @@ cargo run -p knotwork-cli -- run examples/filter_points.json
 
 ## Use it from an agent
 
-Build and point any MCP client at the binary:
+`knotwork-mcp` is a standard MCP server over stdio, with no arguments and no network access. Add it to any MCP client that supports stdio servers. Most take a config like this (use the real path to the program):
 
+```json
+{
+  "mcpServers": {
+    "knotwork": { "command": "/path/to/knotwork-mcp" }
+  }
+}
 ```
-cargo build --release -p knotwork-mcp
-# command: target/release/knotwork-mcp   (stdio, no arguments)
+
+Then ask your agent for something that needs a graph, for example: *"Using knotwork, make a row of 8 points 2 apart and raise each one by its distance from the first."* The server tells the agent how to work: search the catalog, read the ports, build a graph, validate it, run it. To check it by hand:
+
+```sh
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}' | knotwork-mcp
 ```
+
+To build it yourself: `cargo build --release -p knotwork-mcp`, and the program is `target/release/knotwork-mcp`.
 
 Tools: `search_components`, `describe_component`, `list_components`, `validate_graph`, `run_graph`.
 
