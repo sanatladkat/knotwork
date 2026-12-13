@@ -92,3 +92,38 @@ pub fn run_to_json(
         notes,
     }
 }
+
+fn port_text(p: &PortSpec) -> String {
+    let mut t = format!("{}: {}", p.name, p.ty.name());
+    if p.access.to_string() != "item" {
+        t += &format!(" [{}]", p.access);
+    }
+    if let Some(d) = &p.default {
+        t += &format!(" = {}", d.to_json());
+    }
+    t
+}
+
+/// A short plain-text description of a component, written for a reader that pays per word:
+/// one line for what it does, one for inputs (with defaults), one for outputs, one for how
+/// it treats lists. It carries the same facts an agent needs as the full JSON, in a fraction
+/// of the space.
+pub fn spec_to_text(s: &ComponentSpec) -> String {
+    format!(
+        "{} ({}): {}\n in: {}\n out: {}\n lists: {}",
+        s.id,
+        s.category,
+        s.description,
+        s.inputs
+            .iter()
+            .map(port_text)
+            .collect::<Vec<_>>()
+            .join(", "),
+        s.outputs
+            .iter()
+            .map(port_text)
+            .collect::<Vec<_>>()
+            .join(", "),
+        s.tree_behavior(),
+    )
+}

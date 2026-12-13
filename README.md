@@ -72,6 +72,16 @@ python -m http.server -d web 8000   # then open http://localhost:8000
 
 Pick an example (a fan of ribs, stairs, an attractor-driven facade, a spiral stair), drag the sliders (every `number` node is one), search for components, or edit the graph. Drag the view to rotate it. It draws points and lines, and by default only the final nodes' geometry.
 
+## Built to be cheap for agents
+
+Agents pay for every word a tool returns and for every retry, so the tools are written to be short:
+- `describe_component` returns a four-line plain-text summary (about a quarter of the size of the full JSON for `range`; the full JSON stays available as structured data).
+- `search_components` returns one line per hit with the ports in it, so a describe call is often not needed.
+- Run results are compact JSON, and long lists are cut with a note.
+- A wrong port name gets an error that lists the ports that do exist, so one retry is enough. Unknown components get the nearest real names.
+
+The second benchmark found that retries are where the effort goes (agents without search used about 2.6 times more tool calls), which is why the errors carry the fix.
+
 ## Does the catalog help an agent?
 
 Two small benchmarks. On 16 basic tasks, agents given only the graph format got 5 right (invented names, guessed ports) and agents with catalog search got 16. On 10 design-style tasks, agents that could run graphs and read the error messages got 10 right, as did the catalog agents, but needed about 2.6 times more tool calls. So a self-describing runner already prevents most mistakes; search makes it cheaper. Details and flaws: [bench/README.md](bench/README.md).

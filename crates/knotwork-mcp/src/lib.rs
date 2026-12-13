@@ -6,7 +6,7 @@
 //! handshake. Tool failures are reported as `isError` results, protocol faults as
 //! JSON-RPC errors.
 
-use knotwork_core::report::{run_to_json, spec_to_json};
+use knotwork_core::report::{run_to_json, spec_to_json, spec_to_text};
 use knotwork_core::{Catalog, GraphFile, evaluate};
 use serde_json::{Value, json};
 
@@ -183,8 +183,14 @@ fn tool_definitions() -> Value {
     ])
 }
 
+/// A tool result. `text` is what a model reads, so it is kept short: compact JSON unless the
+/// caller passes a tighter plain-text form. `structuredContent` carries the full data for
+/// programs.
 fn text_result(value: &Value, is_error: bool) -> Value {
-    let text = serde_json::to_string_pretty(value).unwrap_or_default();
+    text_result_with(value, value.to_string(), is_error)
+}
+
+fn text_result_with(value: &Value, text: String, is_error: bool) -> Value {
     let mut r = json!({"content":[{"type":"text","text":text}],"structuredContent":value});
     if is_error {
         r["isError"] = json!(true);
@@ -243,12 +249,43 @@ fn call_tool(catalog: &Catalog, params: &Value) -> Result<Value, String> {
                     false,
                 ));
             }
-            Ok(text_result(&json!({"results": hits}), false))
+            let text = hits
+                .iter()
+                .map(|h| {
+                    format!(
+                        "{} ({} -> {}): {}",
+                        h["id"].as_str().unwrap_or(""),
+                        h["inputs"]
+                            .as_array()
+                            .map(|a| a
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .collect::<Vec<_>>()
+                                .join(", "))
+                            .unwrap_or_default(),
+                        h["outputs"]
+                            .as_array()
+                            .map(|a| a
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .collect::<Vec<_>>()
+                                .join(", "))
+                            .unwrap_or_default(),
+                        h["description"].as_str().unwrap_or("")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            Ok(text_result_with(&json!({"results": hits}), text, false))
         }
         "describe_component" => {
             let id = string_arg("id")?;
             match catalog.get(&id) {
-                Some(c) => Ok(text_result(&spec_to_json(c.spec()), false)),
+                Some(c) => Ok(text_result_with(
+                    &spec_to_json(c.spec()),
+                    spec_to_text(c.spec()),
+                    false,
+                )),
                 None => Ok(text_result(
                     &json!({"error": format!("no component '{id}'"), "did_you_mean": catalog.suggest(&id)}),
                     true,

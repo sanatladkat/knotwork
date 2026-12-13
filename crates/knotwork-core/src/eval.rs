@@ -34,6 +34,10 @@ pub enum EvalError {
     UnknownPort {
         node: String,
         port: String,
+        /// "input" or "output": which side of the node the name was looked up on.
+        side: &'static str,
+        /// The names that do exist on that side, so the caller can fix it in one step.
+        valid: Vec<String>,
     },
     TypeMismatch {
         wire: String,
@@ -94,7 +98,16 @@ impl fmt::Display for EvalError {
             UnknownNode { wire, node } => {
                 write!(f, "wire '{wire}' refers to unknown node '{node}'")
             }
-            UnknownPort { node, port } => write!(f, "node '{node}' has no port '{port}'"),
+            UnknownPort {
+                node,
+                port,
+                side,
+                valid,
+            } => write!(
+                f,
+                "node '{node}' has no {side} port '{port}'. Its {side}s are: {}",
+                valid.join(", ")
+            ),
             TypeMismatch { wire, from, to } => {
                 write!(f, "wire '{wire}' connects a {from} output to a {to} input")
             }
@@ -241,6 +254,13 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
             .ok_or_else(|| EvalError::UnknownPort {
                 node: fnode.to_string(),
                 port: fport.to_string(),
+                side: "output",
+                valid: comps[fi]
+                    .spec()
+                    .outputs
+                    .iter()
+                    .map(|p| p.name.clone())
+                    .collect(),
             })?;
         let ii = comps[ti]
             .spec()
@@ -248,6 +268,13 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
             .ok_or_else(|| EvalError::UnknownPort {
                 node: tnode.to_string(),
                 port: tport.to_string(),
+                side: "input",
+                valid: comps[ti]
+                    .spec()
+                    .inputs
+                    .iter()
+                    .map(|p| p.name.clone())
+                    .collect(),
             })?;
         let info = WireInfo {
             from_node: fi,
@@ -323,6 +350,8 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
                 .ok_or_else(|| EvalError::UnknownPort {
                     node: node.id.clone(),
                     port: pname.clone(),
+                    side: "input",
+                    valid: spec.inputs.iter().map(|p| p.name.clone()).collect(),
                 })?;
             if incoming.contains_key(&(ni, ii)) {
                 return Err(EvalError::WireAndLiteral {

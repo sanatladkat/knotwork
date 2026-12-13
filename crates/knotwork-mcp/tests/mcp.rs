@@ -261,3 +261,57 @@ fn stdio_process_round_trip() {
     );
     assert!(child.wait().unwrap().success());
 }
+
+#[test]
+fn model_facing_text_is_short() {
+    // describe: plain text well under half the size of the pretty JSON, same facts
+    let r = tool("describe_component", json!({"id":"range"}));
+    let text = r["result"]["content"][0]["text"].as_str().unwrap();
+    let full = serde_json::to_string_pretty(structured(&r)).unwrap();
+    assert!(
+        text.len() * 2 < full.len(),
+        "{} vs {}",
+        text.len(),
+        full.len()
+    );
+    for fact in [
+        "from: number = 0.0",
+        "steps: number = 10.0",
+        "out: values: number",
+        "lists:",
+    ] {
+        assert!(text.contains(fact), "missing {fact:?} in {text}");
+    }
+    // search: one line per hit
+    let r = tool(
+        "search_components",
+        json!({"query":"divide evenly","limit":3}),
+    );
+    let text = r["result"]["content"][0]["text"].as_str().unwrap();
+    assert_eq!(text.lines().count(), 3);
+    assert!(text.starts_with("range ("));
+    // run results: compact JSON, no indentation
+    let graph: Value = serde_json::from_str(HELLO).unwrap();
+    let r = tool("run_graph", json!({"graph":graph}));
+    let text = r["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(!text.contains('\n'));
+}
+
+#[test]
+fn a_wrong_port_name_lists_the_right_ones() {
+    let bad =
+        json!({"nodes":[{"id":"r","component":"range","inputs":{"from":0,"end":10}}],"wires":[]});
+    let r = tool("run_graph", json!({"graph":bad}));
+    let msg = structured(&r)["error"].as_str().unwrap();
+    assert!(msg.contains("no input port 'end'"), "{msg}");
+    assert!(msg.contains("from, to, steps"), "{msg}");
+
+    let bad_wire = json!({"nodes":[{"id":"r","component":"range"},{"id":"s","component":"sum"}],
+        "wires":[{"from":"r.vals","to":"s.values"}]});
+    let r = tool("validate_graph", json!({"graph":bad_wire}));
+    let msg = structured(&r)["error"].as_str().unwrap();
+    assert!(
+        msg.contains("no output port 'vals'") && msg.contains("values"),
+        "{msg}"
+    );
+}
