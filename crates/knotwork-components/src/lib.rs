@@ -8,6 +8,7 @@ mod lists;
 mod logic;
 mod math;
 mod sets;
+mod vectors;
 
 use knotwork_core::{
     BranchFnComponent, Catalog, ComponentError, ComponentSpec, ComputeResult, FnComponent, Point3,
@@ -23,6 +24,7 @@ pub fn standard_catalog() -> Catalog {
         lists::register,
         logic::register,
         geometry::register,
+        vectors::register,
     ] {
         add(&mut c);
     }
@@ -89,6 +91,13 @@ pub(crate) fn point(v: &Value) -> Result<Point3, ComponentError> {
     match v {
         Value::Point(p) => Ok(*p),
         other => Err(format!("expected a point, got {}", other.ty()).into()),
+    }
+}
+
+pub(crate) fn vector(v: &Value) -> Result<Point3, ComponentError> {
+    match v {
+        Value::Vector(p) => Ok(*p),
+        other => Err(format!("expected a vector, got {}", other.ty()).into()),
     }
 }
 

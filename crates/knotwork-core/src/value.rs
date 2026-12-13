@@ -44,6 +44,8 @@ pub enum ValueType {
     Bool,
     Text,
     Point,
+    /// A direction and size, not a position. Written `{"vector": [x, y, z]}`.
+    Vector,
     Line,
     /// Only for ports. A generic port accepts any one concrete type. All generic ports
     /// of a component must end up with the same type in a given graph.
@@ -57,6 +59,7 @@ impl ValueType {
             ValueType::Bool => "bool",
             ValueType::Text => "text",
             ValueType::Point => "point",
+            ValueType::Vector => "vector",
             ValueType::Line => "line",
             ValueType::Any => "any",
         }
@@ -76,6 +79,7 @@ pub enum Value {
     Bool(bool),
     Text(String),
     Point(Point3),
+    Vector(Point3),
     Line { start: Point3, end: Point3 },
 }
 
@@ -86,6 +90,7 @@ impl Value {
             Value::Bool(_) => ValueType::Bool,
             Value::Text(_) => ValueType::Text,
             Value::Point(_) => ValueType::Point,
+            Value::Vector(_) => ValueType::Vector,
             Value::Line { .. } => ValueType::Line,
         }
     }
@@ -96,6 +101,7 @@ impl Value {
             Value::Bool(b) => serde_json::json!(b),
             Value::Text(s) => serde_json::json!(s),
             Value::Point(p) => p.to_json(),
+            Value::Vector(v) => serde_json::json!({ "vector": v.to_json() }),
             Value::Line { start, end } => {
                 serde_json::json!({ "start": start.to_json(), "end": end.to_json() })
             }
@@ -111,6 +117,7 @@ impl Value {
             J::Bool(_) => Ok(ValueType::Bool),
             J::String(_) => Ok(ValueType::Text),
             J::Object(o) if o.contains_key("start") && o.contains_key("end") => Ok(ValueType::Line),
+            J::Object(o) if o.contains_key("vector") => Ok(ValueType::Vector),
             J::Array(items) if items.len() == 3 && items.iter().all(J::is_number) => {
                 Ok(ValueType::Point)
             }
@@ -148,6 +155,13 @@ impl Value {
                 .map(|s| Value::Text(s.to_string()))
                 .ok_or_else(|| format!("expected a string, got {j}")),
             ValueType::Point => Point3::from_json(j).map(Value::Point),
+            ValueType::Vector => {
+                // `{"vector": [x, y, z]}`, or just `[x, y, z]` where a vector is expected
+                let inner = j.get("vector").unwrap_or(j);
+                Point3::from_json(inner)
+                    .map(Value::Vector)
+                    .map_err(|e| e.replace("point", "vector"))
+            }
             ValueType::Line => {
                 let start = j.get("start").ok_or("a line needs a 'start' point")?;
                 let end = j.get("end").ok_or("a line needs an 'end' point")?;
@@ -187,6 +201,13 @@ impl fmt::Display for Value {
             Value::Bool(b) => write!(f, "{b}"),
             Value::Text(s) => write!(f, "{s:?}"),
             Value::Point(p) => write!(f, "{p}"),
+            Value::Vector(v) => write!(
+                f,
+                "<{}, {}, {}>",
+                fmt_number(v.x),
+                fmt_number(v.y),
+                fmt_number(v.z)
+            ),
             Value::Line { start, end } => write!(f, "{start} -> {end}"),
         }
     }

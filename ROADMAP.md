@@ -20,7 +20,8 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 - [x] Generic ports and list components that work on any value type: length, reverse, list_item, shift, take, merge, cull_pattern, repeat
 - [x] Logic: larger_than, smaller_than, equals, and, or, not, if
 - [x] Trigonometry, remap, clamp; grid and circle point sets; rotate and scale about a point
-- [ ] Vectors and planes; general transforms
+- [x] Vectors: make, split, between points, add, scale, length, unit, dot, cross, move a point along one (written `{"vector": [x, y, z]}` so they are never confused with points)
+- [ ] Planes; general transforms
 - [ ] Polylines and simple meshes, with a decision recorded on which geometry crates to use
 - [ ] Text components
 - [ ] Tree operations (flatten, graft, simplify, path mapping)

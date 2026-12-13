@@ -4,11 +4,12 @@ use knotwork_components::standard_catalog;
 use knotwork_core::{Access, Point3, Value, ValueType};
 use std::collections::HashSet;
 
-const CONCRETE: [ValueType; 5] = [
+const CONCRETE: [ValueType; 6] = [
     ValueType::Number,
     ValueType::Bool,
     ValueType::Text,
     ValueType::Point,
+    ValueType::Vector,
     ValueType::Line,
 ];
 
@@ -18,6 +19,7 @@ fn sample(ty: ValueType) -> Value {
         ValueType::Bool => Value::Bool(true),
         ValueType::Text => Value::Text("x".into()),
         ValueType::Point => Value::Point(Point3::new(1.0, 2.0, 3.0)),
+        ValueType::Vector => Value::Vector(Point3::new(1.0, 2.0, 3.0)),
         ValueType::Line => Value::Line {
             start: Point3::new(0.0, 0.0, 0.0),
             end: Point3::new(1.0, 1.0, 1.0),
@@ -32,7 +34,7 @@ fn every_component_is_documented() {
     // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
     assert_eq!(
         cat.len(),
-        49,
+        59,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {

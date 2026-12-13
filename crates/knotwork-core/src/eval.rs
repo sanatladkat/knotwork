@@ -172,6 +172,10 @@ fn literal_tree(j: &serde_json::Value, ty: ValueType, generic: bool) -> Result<T
         (serde_json::Value::Array(items), ValueType::Point) => {
             !items.is_empty() && items.iter().all(|i| i.is_array())
         }
+        // A vector is `[x, y, z]` or `{"vector": [x, y, z]}`; a list holds several of either.
+        (serde_json::Value::Array(items), ValueType::Vector) => {
+            !items.is_empty() && items.iter().all(|i| i.is_array() || i.is_object())
+        }
         (serde_json::Value::Array(_), _) => true,
         _ => false,
     };
