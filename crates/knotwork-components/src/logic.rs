@@ -1,7 +1,7 @@
 //! True/false logic, comparisons and choosing between values.
 
 use crate::{add, boolean, num, spec};
-use gh_core::{
+use knotwork_core::{
     Catalog, PortSpec, Value,
     ValueType::{Any, Bool, Number},
 };

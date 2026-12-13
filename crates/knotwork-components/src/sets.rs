@@ -1,5 +1,5 @@
 use crate::{add, num, spec};
-use gh_core::{Catalog, PortSpec, Value, ValueType::Number};
+use knotwork_core::{Catalog, PortSpec, Value, ValueType::Number};
 
 pub fn register(c: &mut Catalog) {
     add(

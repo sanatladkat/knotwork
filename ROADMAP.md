@@ -16,7 +16,7 @@ Each stage should be finished and tested before the next one starts.
 - [x] Search: whole-phrase keyword matches, plural tolerance, short words ignored; "did you mean" for unknown components
 
 ## Stage 3: general-purpose building blocks
-Grasshopper is broad, so this stage widens the engine and the catalog together. The catalog stays the rule: nothing is added without a description, keywords, typed ports and a test.
+Visual programming tools are broad, so this stage widens the engine and the catalog together. The catalog stays the rule: nothing is added without a description, keywords, typed ports and a test.
 - [x] Generic ports and list components that work on any value type: length, reverse, list_item, shift, take, merge, cull_pattern, repeat
 - [x] Logic: larger_than, smaller_than, equals, and, or, not, if
 - [ ] Vectors, planes, transforms
@@ -36,4 +36,4 @@ Grasshopper is broad, so this stage widens the engine and the catalog together. 
 
 ## Open questions
 - **Geometry.** A full B-rep kernel (NURBS, booleans, fillets) is a very large project. Options are to stay with points, lines, polylines and meshes, to bind an existing kernel, or to wait for a Rust one to mature.
-- **Compatibility.** Reading Grasshopper's own file format is not planned until the engine is stable.
+- **Compatibility.** Importing graphs from other visual programming tools is not planned until the engine is stable.

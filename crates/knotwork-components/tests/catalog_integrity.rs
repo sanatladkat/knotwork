@@ -1,7 +1,7 @@
 //! The catalog must never lie: every component's declared ports must match what it does.
 
-use gh_components::standard_catalog;
-use gh_core::{Access, Point3, Value, ValueType};
+use knotwork_components::standard_catalog;
+use knotwork_core::{Access, Point3, Value, ValueType};
 use std::collections::HashSet;
 
 const CONCRETE: [ValueType; 5] = [
@@ -74,12 +74,12 @@ fn every_component_is_documented() {
 
 /// Run one component with sample inputs, binding every generic port to `bind`.
 fn run_sample(
-    cat: &gh_core::Catalog,
+    cat: &knotwork_core::Catalog,
     id: &str,
     bind: Option<ValueType>,
-) -> (Vec<Vec<Value>>, gh_core::ComponentSpec) {
+) -> (Vec<Vec<Value>>, knotwork_core::ComponentSpec) {
     let s = cat.get(id).unwrap().spec().clone();
-    let concrete = |p: &gh_core::PortSpec| {
+    let concrete = |p: &knotwork_core::PortSpec| {
         if p.ty == ValueType::Any {
             bind.expect("generic component needs a type")
         } else {

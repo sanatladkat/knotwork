@@ -1,4 +1,4 @@
-# gh-rs
+# knotwork
 
 A small node-graph engine for visual programming, written in Rust and built so that **choosing the right component is not a guess**. It borrows the model of nodes, wires and data trees that Grasshopper made familiar, but it is standalone: it does not use, load or require Rhino or Grasshopper.
 
@@ -8,10 +8,10 @@ A small node-graph engine for visual programming, written in Rust and built so t
 
 In visual scripting tools, a big hurdle for designers is not wiring nodes together. It is knowing which of hundreds of components and plugins does the job, and how it treats lists and data trees. AI assistants that build such graphs often pick components that don't exist or do something different from what was asked.
 
-gh-rs tries a different approach:
+knotwork tries a different approach:
 
 - Every component **describes itself**: id, plain-language description, the words people use for the task, typed inputs and outputs, defaults.
-- The catalog is **searchable by task**: `gh-rs components search divide evenly` finds `range`.
+- The catalog is **searchable by task**: `knotwork components search divide evenly` finds `range`.
 - The catalog is the **only** set of components that exist, so a human or an agent can't name one that isn't there.
 - Wires are **type-checked** before anything runs, and every error names the node and port.
 - A test checks that **every component produces exactly what it declares**.
@@ -21,12 +21,12 @@ gh-rs tries a different approach:
 Requires Rust (edition 2024).
 
 ```sh
-cargo run -p gh-cli -- components search divide evenly
-cargo run -p gh-cli -- components describe range
-cargo run -p gh-cli -- run examples/hello.json
-cargo run -p gh-cli -- run examples/hello.json --json
-cargo run -p gh-cli -- run examples/polyline_stats.json
-cargo run -p gh-cli -- run examples/filter_points.json
+cargo run -p knotwork-cli -- components search divide evenly
+cargo run -p knotwork-cli -- components describe range
+cargo run -p knotwork-cli -- run examples/hello.json
+cargo run -p knotwork-cli -- run examples/hello.json --json
+cargo run -p knotwork-cli -- run examples/polyline_stats.json
+cargo run -p knotwork-cli -- run examples/filter_points.json
 ```
 
 `examples/hello.json` builds six points along a line and measures each one's distance from the origin:
@@ -51,9 +51,9 @@ cargo run -p gh-cli -- run examples/filter_points.json
 
 | Crate | What it holds |
 |---|---|
-| `gh-core` | values, data trees, the component trait, the searchable catalog, the graph format and the evaluator |
-| `gh-components` | the standard components and the tests that keep them honest |
-| `gh-cli` | the `gh-rs` command line, with `--json` output for scripts and agents |
+| `knotwork-core` | values, data trees, the component trait, the searchable catalog, the graph format and the evaluator |
+| `knotwork-components` | the standard components and the tests that keep them honest |
+| `knotwork-cli` | the `knotwork` command line, with `--json` output for scripts and agents |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how list matching and data trees work.
 

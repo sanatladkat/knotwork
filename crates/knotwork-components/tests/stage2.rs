@@ -1,9 +1,9 @@
 //! Behaviour of the stage 2 components and of branch-mode evaluation.
 
-use gh_components::standard_catalog;
-use gh_core::{EvalError, GraphFile, Path, Tree, Value, apply, evaluate};
+use knotwork_components::standard_catalog;
+use knotwork_core::{EvalError, GraphFile, Path, Tree, Value, apply, evaluate};
 
-fn run(json: &str) -> Result<gh_core::Evaluation, EvalError> {
+fn run(json: &str) -> Result<knotwork_core::Evaluation, EvalError> {
     let g = GraphFile::from_json_str(json).expect("test graph parses");
     evaluate(&g, &standard_catalog())
 }

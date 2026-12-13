@@ -29,9 +29,9 @@ For one component:
 
 ### Branch components
 
-A component with a list input (for example `sum` or `shift`) runs once per branch path instead of once per item. List inputs receive the whole branch. Every other input must hold exactly one item in that branch; more than one is an error, and none gives an empty result. Outputs go to the same branch path. `gh-rs components describe <id>` states which rule applies.
+A component with a list input (for example `sum` or `shift`) runs once per branch path instead of once per item. List inputs receive the whole branch. Every other input must hold exactly one item in that branch; more than one is an error, and none gives an empty result. Outputs go to the same branch path. `knotwork components describe <id>` states which rule applies.
 
-This is a simplified version of how Grasshopper matches lists. It is deliberately strict so that surprises become errors.
+This is a simplified version of the "longest list" matching common in visual programming tools. It is deliberately strict so that surprises become errors.
 
 ## Generic ports
 

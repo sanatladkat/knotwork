@@ -1,9 +1,9 @@
 //! Graph evaluation: wiring, list matching, trees and every error path.
 
-use gh_components::standard_catalog;
-use gh_core::{EvalError, GraphFile, Tree, Value, evaluate};
+use knotwork_components::standard_catalog;
+use knotwork_core::{EvalError, GraphFile, Tree, Value, evaluate};
 
-fn run(json: &str) -> Result<gh_core::Evaluation, EvalError> {
+fn run(json: &str) -> Result<knotwork_core::Evaluation, EvalError> {
     let g = GraphFile::from_json_str(json).expect("test graph parses");
     evaluate(&g, &standard_catalog())
 }
@@ -105,7 +105,7 @@ fn a_point_literal_is_one_point_and_nested_arrays_are_a_list() {
 
 #[test]
 fn multi_branch_trees_run_per_path() {
-    use gh_core::{Path, apply};
+    use knotwork_core::{Path, apply};
     let cat = standard_catalog();
     let add = cat.get("add").unwrap();
     let mut a = Tree::new();
@@ -123,7 +123,7 @@ fn multi_branch_trees_run_per_path() {
 
 #[test]
 fn multi_branch_inputs_with_different_paths_are_an_error() {
-    use gh_core::{Path, apply};
+    use knotwork_core::{Path, apply};
     let cat = standard_catalog();
     let add = cat.get("add").unwrap();
     let mut a = Tree::new();

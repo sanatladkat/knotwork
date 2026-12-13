@@ -1,0 +1,15 @@
+[package]
+name = "knotwork-cli"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+description = "Command line for knotwork: run graphs, search and describe components"
+
+[[bin]]
+name = "knotwork"
+path = "src/main.rs"
+
+[dependencies]
+knotwork-core.workspace = true
+knotwork-components.workspace = true
+serde_json.workspace = true

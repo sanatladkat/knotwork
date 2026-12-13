@@ -1,4 +1,4 @@
-//! gh-core: a small Grasshopper-style node-graph engine.
+//! knotwork-core: a small node-graph engine for visual programming.
 //!
 //! Components describe themselves ([`ComponentSpec`]), live in a [`Catalog`] that can be
 //! searched by task, and run over [`Tree`]s of [`Value`]s with list matching.

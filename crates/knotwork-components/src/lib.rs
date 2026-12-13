@@ -9,7 +9,7 @@ mod logic;
 mod math;
 mod sets;
 
-use gh_core::{
+use knotwork_core::{
     BranchFnComponent, Catalog, ComponentError, ComponentSpec, ComputeResult, FnComponent, Point3,
     PortSpec, Value,
 };

@@ -1,9 +1,9 @@
 //! Generic ports, the new list components and logic.
 
-use gh_components::standard_catalog;
-use gh_core::{EvalError, GraphFile, Tree, Value, evaluate};
+use knotwork_components::standard_catalog;
+use knotwork_core::{EvalError, GraphFile, Tree, Value, evaluate};
 
-fn run(json: &str) -> Result<gh_core::Evaluation, EvalError> {
+fn run(json: &str) -> Result<knotwork_core::Evaluation, EvalError> {
     let g = GraphFile::from_json_str(json).expect("test graph parses");
     evaluate(&g, &standard_catalog())
 }
@@ -214,7 +214,7 @@ fn bad_generic_data_is_caught_at_run_time_too() {
     let comp = cat.get("merge").unwrap();
     let a = Tree::from_list(vec![Value::Number(1.0)]);
     let b = Tree::from_list(vec![Value::Text("x".into())]);
-    let err = gh_core::apply(comp, &[a, b]).unwrap_err();
+    let err = knotwork_core::apply(comp, &[a, b]).unwrap_err();
     assert!(err.contains("mix number and text"), "{err}");
 }
 

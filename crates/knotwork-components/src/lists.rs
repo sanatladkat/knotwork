@@ -2,7 +2,7 @@
 //! items are generic: they work on lists of any one type. Arithmetic ones need numbers.
 
 use crate::{add, add_branch, boolean, num, numbers, spec, whole};
-use gh_core::{
+use knotwork_core::{
     Catalog, PortSpec, Value,
     ValueType::{Any, Bool, Number},
 };

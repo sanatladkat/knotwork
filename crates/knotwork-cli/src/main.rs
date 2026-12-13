@@ -1,18 +1,18 @@
-use gh_components::standard_catalog;
-use gh_core::{Catalog, ComponentSpec, GraphFile, PortSpec, evaluate};
+use knotwork_components::standard_catalog;
+use knotwork_core::{Catalog, ComponentSpec, GraphFile, PortSpec, evaluate};
 use serde_json::json;
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-gh-rs: a small Grasshopper-style node-graph engine
+knotwork: a small node-graph engine for visual programming
 
 USAGE:
-  gh-rs run <graph.json> [--all] [--json]   Evaluate a graph
-  gh-rs components list [--json]            List every component
-  gh-rs components search <words...> [--json]
+  knotwork run <graph.json> [--all] [--json]   Evaluate a graph
+  knotwork components list [--json]            List every component
+  knotwork components search <words...> [--json]
                                             Find components by task, e.g. \"divide evenly\"
-  gh-rs components describe <id> [--json]   Show a component's ports and types
-  gh-rs help
+  knotwork components describe <id> [--json]   Show a component's ports and types
+  knotwork help
 
 By default `run` prints only the final nodes (those with nothing wired after them);
 --all prints every node.";
@@ -131,7 +131,7 @@ fn describe(catalog: &Catalog, id: &str, json: bool) -> Result<String, String> {
         } else {
             format!(" Did you mean: {}?", near.join(", "))
         };
-        format!("no component '{id}'.{hint} Try: gh-rs components search <words>")
+        format!("no component '{id}'.{hint} Try: knotwork components search <words>")
     })?;
     let s = c.spec();
     if json {
@@ -143,7 +143,7 @@ fn describe(catalog: &Catalog, id: &str, json: bool) -> Result<String, String> {
             .as_ref()
             .map(|d| format!(" (default {d})"))
             .unwrap_or_default();
-        let whole = if p.access == gh_core::Access::List {
+        let whole = if p.access == knotwork_core::Access::List {
             " [whole list]"
         } else {
             ""

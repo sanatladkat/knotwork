@@ -1,4 +1,4 @@
-//! Data trees: values grouped into branches addressed by a path, like Grasshopper's.
+//! Data trees: values grouped into branches addressed by a path such as {0;2}.
 
 use crate::value::Value;
 use std::collections::BTreeMap;

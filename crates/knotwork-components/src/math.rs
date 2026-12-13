@@ -1,5 +1,5 @@
 use crate::{add, num, spec};
-use gh_core::{Catalog, ComponentError, PortSpec, Value, ValueType::Number};
+use knotwork_core::{Catalog, ComponentError, PortSpec, Value, ValueType::Number};
 
 fn finite(r: f64) -> Result<f64, ComponentError> {
     if r.is_finite() {

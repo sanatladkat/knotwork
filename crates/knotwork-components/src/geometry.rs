@@ -1,5 +1,5 @@
 use crate::{add, line_ends, num, point, spec, whole};
-use gh_core::{
+use knotwork_core::{
     Catalog, Point3, PortSpec, Value,
     ValueType::{Line, Number, Point},
 };
