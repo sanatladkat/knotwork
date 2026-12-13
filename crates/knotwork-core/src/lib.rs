@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod component;
 pub mod eval;
 pub mod graph;
+pub mod report;
 pub mod tree;
 pub mod value;
 

@@ -2,7 +2,7 @@
 
 A small node-graph engine for visual programming, written in Rust and built so that **choosing the right component is not a guess**. It borrows the model of nodes, wires and data trees that Grasshopper made familiar, but it is standalone: it does not use, load or require Rhino or Grasshopper.
 
-> Status: early prototype (stage 3 of 5, in progress). It runs graphs of 40 components (math, lists, logic, points and lines) from a JSON file. Lists work on any type. There is no full geometry kernel, no viewer and no agent server yet. The aim is a general-purpose engine; the catalog is the rule it grows by. See [ROADMAP.md](ROADMAP.md).
+> Status: early prototype (stage 3 of 5, in progress). It runs graphs of 40 components (math, lists, logic, points and lines) from a JSON file. Lists work on any type. There is an MCP server for agents, but no full geometry kernel and no viewer yet. The aim is a general-purpose engine; the catalog is the rule it grows by. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
@@ -47,12 +47,24 @@ cargo run -p knotwork-cli -- run examples/filter_points.json
 }
 ```
 
+## Use it from an agent
+
+Build and point any MCP client at the binary:
+
+```
+cargo build --release -p knotwork-mcp
+# command: target/release/knotwork-mcp   (stdio, no arguments)
+```
+
+Tools: `search_components`, `describe_component`, `list_components`, `validate_graph`, `run_graph`.
+
 ## Layout
 
 | Crate | What it holds |
 |---|---|
 | `knotwork-core` | values, data trees, the component trait, the searchable catalog, the graph format and the evaluator |
 | `knotwork-components` | the standard components and the tests that keep them honest |
+| `knotwork-mcp` | an MCP server (stdio): agents search the catalog, then validate and run graphs |
 | `knotwork-cli` | the `knotwork` command line, with `--json` output for scripts and agents |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how list matching and data trees work.

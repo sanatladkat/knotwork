@@ -1,5 +1,6 @@
 use knotwork_components::standard_catalog;
-use knotwork_core::{Catalog, ComponentSpec, GraphFile, PortSpec, evaluate};
+use knotwork_core::report::{run_to_json, shown_nodes, spec_to_json};
+use knotwork_core::{Catalog, GraphFile, PortSpec, evaluate};
 use serde_json::json;
 use std::process::ExitCode;
 
@@ -52,31 +53,6 @@ fn dispatch(args: &[String]) -> Result<String, String> {
     }
 }
 
-fn port_json(p: &PortSpec) -> serde_json::Value {
-    json!({
-        "name": p.name,
-        "type": p.ty.name(),
-        "description": p.description,
-        "default": p.default.as_ref().map(|d| d.to_json()),
-        "access": p.access.to_string(),
-    })
-}
-
-fn spec_json(s: &ComponentSpec) -> serde_json::Value {
-    json!({
-        "id": s.id,
-        "name": s.name,
-        "category": s.category,
-        "description": s.description,
-        "keywords": s.keywords,
-        "mode": if s.is_branch() { "branch" } else { "item" },
-        "generic": s.is_generic(),
-        "tree_behavior": s.tree_behavior(),
-        "inputs": s.inputs.iter().map(port_json).collect::<Vec<_>>(),
-        "outputs": s.outputs.iter().map(port_json).collect::<Vec<_>>(),
-    })
-}
-
 fn pretty(v: &serde_json::Value) -> String {
     serde_json::to_string_pretty(v).expect("json is serialisable")
 }
@@ -84,7 +60,7 @@ fn pretty(v: &serde_json::Value) -> String {
 fn list(catalog: &Catalog, json: bool) -> String {
     if json {
         return pretty(&serde_json::Value::Array(
-            catalog.specs().map(spec_json).collect(),
+            catalog.specs().map(spec_to_json).collect(),
         ));
     }
     let mut lines = Vec::new();
@@ -101,7 +77,7 @@ fn search(catalog: &Catalog, query: &str, json: bool) -> String {
             .iter()
             .filter_map(|h| {
                 let s = catalog.get(&h.id)?.spec();
-                let mut v = spec_json(s);
+                let mut v = spec_to_json(s);
                 v["score"] = json!(h.score);
                 Some(v)
             })
@@ -135,7 +111,7 @@ fn describe(catalog: &Catalog, id: &str, json: bool) -> Result<String, String> {
     })?;
     let s = c.spec();
     if json {
-        return Ok(pretty(&spec_json(s)));
+        return Ok(pretty(&spec_to_json(s)));
     }
     let port = |p: &PortSpec| {
         let default = p
@@ -172,11 +148,7 @@ fn run(path: &str, catalog: &Catalog, all: bool, json: bool) -> Result<String, S
     let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
     let graph = GraphFile::from_json_str(&text)?;
     let ev = evaluate(&graph, catalog).map_err(|e| e.to_string())?;
-    let shown: Vec<&String> = if all {
-        ev.order.iter().collect()
-    } else {
-        ev.order.iter().filter(|id| ev.sinks.contains(id)).collect()
-    };
+    let shown = shown_nodes(&ev, all);
     let spec_of = |id: &str| {
         let node = graph
             .nodes
@@ -186,16 +158,8 @@ fn run(path: &str, catalog: &Catalog, all: bool, json: bool) -> Result<String, S
         catalog.get(&node.component).expect("validated").spec()
     };
     if json {
-        let mut nodes = serde_json::Map::new();
-        for id in shown {
-            let spec = spec_of(id);
-            let mut ports = serde_json::Map::new();
-            for (p, t) in spec.outputs.iter().zip(&ev.outputs[id.as_str()]) {
-                ports.insert(p.name.clone(), t.to_json());
-            }
-            nodes.insert(id.clone(), serde_json::Value::Object(ports));
-        }
-        return Ok(pretty(&serde_json::Value::Object(nodes)));
+        let report = run_to_json(&graph, catalog, &ev, all, usize::MAX);
+        return Ok(pretty(&report.nodes));
     }
     let mut lines = Vec::new();
     for id in shown {
