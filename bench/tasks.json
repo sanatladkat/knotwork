@@ -1,0 +1,134 @@
+{
+  "tasks": [
+    {
+      "id": "sum-of-range",
+      "prompt": "Divide the span from 0 to 100 into 4 equal steps and add up all the resulting numbers.",
+      "expected": [250],
+      "reference": { "nodes": [
+        { "id": "r", "component": "range", "inputs": { "from": 0, "to": 100, "steps": 4 } },
+        { "id": "result", "component": "sum" } ],
+        "wires": [ { "from": "r.values", "to": "result.values" } ] }
+    },
+    {
+      "id": "distance-two-points",
+      "prompt": "How far apart are the points (1,2,3) and (4,6,3)?",
+      "expected": [5],
+      "reference": { "nodes": [
+        { "id": "result", "component": "distance", "inputs": { "a": [1,2,3], "b": [4,6,3] } } ], "wires": [] }
+    },
+    {
+      "id": "midpoint",
+      "prompt": "Find the point halfway between (0,0,0) and (10,4,2).",
+      "expected": [[5,2,1]],
+      "reference": { "nodes": [
+        { "id": "result", "component": "midpoint", "inputs": { "a": [0,0,0], "b": [10,4,2] } } ], "wires": [] }
+    },
+    {
+      "id": "divide-a-line",
+      "prompt": "Cut the line from (0,0,0) to (8,0,0) into 4 equal segments and give every division point.",
+      "expected": [[0,0,0],[2,0,0],[4,0,0],[6,0,0],[8,0,0]],
+      "reference": { "nodes": [
+        { "id": "l", "component": "line", "inputs": { "start": [0,0,0], "end": [8,0,0] } },
+        { "id": "result", "component": "divide_line", "inputs": { "segments": 4 } } ],
+        "wires": [ { "from": "l.line", "to": "result.line" } ] }
+    },
+    {
+      "id": "mean",
+      "prompt": "What is the mean of the numbers 2, 4 and 9?",
+      "expected": [5],
+      "reference": { "nodes": [
+        { "id": "result", "component": "average", "inputs": { "values": [2,4,9] } } ], "wires": [] }
+    },
+    {
+      "id": "squares",
+      "prompt": "Make the squares of the whole numbers 1 to 5.",
+      "expected": [1,4,9,16,25],
+      "reference": { "nodes": [
+        { "id": "s", "component": "series", "inputs": { "start": 1, "step": 1, "count": 5 } },
+        { "id": "result", "component": "power", "inputs": { "b": 2 } } ],
+        "wires": [ { "from": "s.series", "to": "result.a" } ] }
+    },
+    {
+      "id": "larger-of-two",
+      "prompt": "Which is larger, 3 or 9? Give the larger number.",
+      "expected": [9],
+      "reference": { "nodes": [
+        { "id": "result", "component": "maximum", "inputs": { "a": 3, "b": 9 } } ], "wires": [] }
+    },
+    {
+      "id": "every-other",
+      "prompt": "Make 6 numbers starting at 10 and growing by 5, then keep only every other one, starting with the first.",
+      "expected": [10,20,30],
+      "reference": { "nodes": [
+        { "id": "s", "component": "series", "inputs": { "start": 10, "step": 5, "count": 6 } },
+        { "id": "result", "component": "cull_pattern", "inputs": { "pattern": [true,false] } } ],
+        "wires": [ { "from": "s.series", "to": "result.values" } ] }
+    },
+    {
+      "id": "reverse-list",
+      "prompt": "Make the whole numbers 1 to 5 and put them in reverse order.",
+      "expected": [5,4,3,2,1],
+      "reference": { "nodes": [
+        { "id": "s", "component": "series", "inputs": { "start": 1, "step": 1, "count": 5 } },
+        { "id": "result", "component": "reverse" } ],
+        "wires": [ { "from": "s.series", "to": "result.values" } ] }
+    },
+    {
+      "id": "line-length",
+      "prompt": "How long is the line from (0,0,0) to (3,4,12)?",
+      "expected": [13],
+      "reference": { "nodes": [
+        { "id": "l", "component": "line", "inputs": { "start": [0,0,0], "end": [3,4,12] } },
+        { "id": "result", "component": "line_length" } ],
+        "wires": [ { "from": "l.line", "to": "result.line" } ] }
+    },
+    {
+      "id": "move-a-point",
+      "prompt": "Move the point (1,1,1) by 2 along X and by -1 along Z.",
+      "expected": [[3,1,0]],
+      "reference": { "nodes": [
+        { "id": "result", "component": "move_point", "inputs": { "point": [1,1,1], "dx": 2, "dz": -1 } } ], "wires": [] }
+    },
+    {
+      "id": "choose-by-comparison",
+      "prompt": "If 7 is larger than 5 give the number 100, otherwise give 200.",
+      "expected": [100],
+      "reference": { "nodes": [
+        { "id": "c", "component": "larger_than", "inputs": { "a": 7, "b": 5 } },
+        { "id": "result", "component": "if", "inputs": { "when_true": 100, "when_false": 200 } } ],
+        "wires": [ { "from": "c.result", "to": "result.condition" } ] }
+    },
+    {
+      "id": "third-item",
+      "prompt": "Make 4 numbers starting at 10 and growing by 10, and pick the third one.",
+      "expected": [30],
+      "reference": { "nodes": [
+        { "id": "s", "component": "series", "inputs": { "start": 10, "step": 10, "count": 4 } },
+        { "id": "result", "component": "list_item", "inputs": { "index": 2 } } ],
+        "wires": [ { "from": "s.series", "to": "result.values" } ] }
+    },
+    {
+      "id": "gap-size",
+      "prompt": "How big is the gap between 3 and 10, ignoring which is bigger?",
+      "expected": [7],
+      "reference": { "nodes": [
+        { "id": "d", "component": "subtract", "inputs": { "a": 3, "b": 10 } },
+        { "id": "result", "component": "absolute" } ],
+        "wires": [ { "from": "d.result", "to": "result.a" } ] }
+    },
+    {
+      "id": "remainder",
+      "prompt": "What is left over when 17 is divided by 5?",
+      "expected": [2],
+      "reference": { "nodes": [
+        { "id": "result", "component": "modulo", "inputs": { "a": 17, "b": 5 } } ], "wires": [] }
+    },
+    {
+      "id": "quarter-way",
+      "prompt": "Find the point a quarter of the way from (0,0,0) to (8,4,0).",
+      "expected": [[2,1,0]],
+      "reference": { "nodes": [
+        { "id": "result", "component": "interpolate_point", "inputs": { "a": [0,0,0], "b": [8,4,0], "t": 0.25 } } ], "wires": [] }
+    }
+  ]
+}

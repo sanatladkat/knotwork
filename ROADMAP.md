@@ -27,7 +27,7 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 
 ## Stage 4: agents and a measurable claim
 - [x] MCP server over the catalog and evaluator (`knotwork-mcp`: search_components, describe_component, list_components, validate_graph, run_graph; speaks both the 2026-07-28 and earlier protocol revisions)
-- [ ] Benchmark: given a task description, how often does an agent pick the correct components using the catalog, compared with free-text generation? Publish the method and the numbers, including bad ones.
+- [~] Benchmark (tasks, scorer and protocol are in `bench/`; no results yet): given a task description, how often does an agent pick the correct components using the catalog, compared with free-text generation? Publish the method and the numbers, including bad ones.
 
 ## Stage 5: reach
 - [ ] WASM build

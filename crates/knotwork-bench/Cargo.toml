@@ -1,0 +1,19 @@
+[package]
+name = "knotwork-bench"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+description = "Benchmark scorer: do agent-written graphs run and give the right answer?"
+
+[lib]
+name = "knotwork_bench"
+path = "src/lib.rs"
+
+[[bin]]
+name = "knotwork-bench"
+path = "src/main.rs"
+
+[dependencies]
+knotwork-core.workspace = true
+knotwork-components.workspace = true
+serde_json.workspace = true
