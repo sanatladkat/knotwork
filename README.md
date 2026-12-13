@@ -74,7 +74,7 @@ Pick an example (a fan of ribs, stairs, an attractor-driven facade, a spiral sta
 
 ## Does the catalog help an agent?
 
-A first benchmark of 16 basic tasks: agents given only the graph format got 5 right (they invented component names and guessed port names); agents that could search the catalog got 16 right. The tasks are easy and the comparison has known flaws, listed in [bench/README.md](bench/README.md).
+Two small benchmarks. On 16 basic tasks, agents given only the graph format got 5 right (invented names, guessed ports) and agents with catalog search got 16. On 10 design-style tasks, agents that could run graphs and read the error messages got 10 right, as did the catalog agents, but needed about 2.6 times more tool calls. So a self-describing runner already prevents most mistakes; search makes it cheaper. Details and flaws: [bench/README.md](bench/README.md).
 
 ## Layout
 

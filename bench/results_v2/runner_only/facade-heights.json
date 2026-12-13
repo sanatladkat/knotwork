@@ -1,0 +1,8 @@
+{"nodes":[
+{"id":"d","component":"distance","inputs":{"a":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0]],"b":[2,0,0]}},
+{"id":"h","component":"subtract","inputs":{"a":3}},
+{"id":"result","component":"construct_point","inputs":{"x":[0,1,2,3,4],"y":0}}
+],"wires":[
+{"from":"d.distance","to":"h.b"},
+{"from":"h.result","to":"result.z"}
+]}

@@ -1,0 +1,1 @@
+{"nodes":[{"id":"result","component":"scale_point","inputs":{"point":[[4,0,0],[0,4,0],[4,4,2]],"center":[0,0,2],"factor":0.5}}],"wires":[]}

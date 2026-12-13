@@ -1,0 +1,121 @@
+{
+  "tasks": [
+    {
+      "id": "facade-heights",
+      "prompt": "Five facade panels stand on the ground at x = 0, 1, 2, 3 and 4 (y = 0, z = 0). An attractor sits at (2,0,0). Each panel's height comes from its distance to the attractor: distance 0 gives height 3 and distance 2 gives height 1, in proportion in between. Give the top point of every panel.",
+      "expected": [[0,0,1],[1,0,2],[2,0,3],[3,0,2],[4,0,1]],
+      "reference": { "nodes": [
+        { "id": "panels", "component": "grid", "inputs": { "count_x": 5, "count_y": 1 } },
+        { "id": "att", "component": "construct_point", "inputs": { "x": 2 } },
+        { "id": "d", "component": "distance" },
+        { "id": "h", "component": "remap", "inputs": { "from_min": 0, "from_max": 2, "to_min": 3, "to_max": 1 } },
+        { "id": "result", "component": "move_point" } ],
+        "wires": [ { "from": "panels.points", "to": "d.a" }, { "from": "att.point", "to": "d.b" },
+                   { "from": "d.distance", "to": "h.value" }, { "from": "panels.points", "to": "result.point" },
+                   { "from": "h.result", "to": "result.dz" } ] }
+    },
+    {
+      "id": "hexagon-third-corner",
+      "prompt": "A regular hexagon of radius 2 lies flat, centred at the origin, with its first corner on the +X axis and the corners going counter-clockwise. Give the third corner (counting the +X one as the first).",
+      "expected": [[-1, 1.7320508075688772, 0]],
+      "reference": { "nodes": [
+        { "id": "hex", "component": "circle_points", "inputs": { "radius": 2, "count": 6 } },
+        { "id": "result", "component": "list_item", "inputs": { "index": 2 } } ],
+        "wires": [ { "from": "hex.points", "to": "result.values" } ] }
+    },
+    {
+      "id": "turned-and-lifted-square",
+      "prompt": "A square has corners (1,1,0), (-1,1,0), (-1,-1,0) and (1,-1,0). Turn it 45 degrees counter-clockwise (seen from above) about the origin, then lift it 5 units up. Give the four new corners in the same order.",
+      "expected": [[0,1.4142135623730951,5],[-1.4142135623730951,0,5],[0,-1.4142135623730951,5],[1.4142135623730951,0,5]],
+      "reference": { "nodes": [
+        { "id": "a", "component": "radians", "inputs": { "a": 45 } },
+        { "id": "r", "component": "rotate_point", "inputs": { "point": [[1,1,0],[-1,1,0],[-1,-1,0],[1,-1,0]] } },
+        { "id": "result", "component": "move_point", "inputs": { "dz": 5 } } ],
+        "wires": [ { "from": "a.result", "to": "r.angle" }, { "from": "r.point", "to": "result.point" } ] }
+    },
+    {
+      "id": "spiral-points",
+      "prompt": "Make 4 points that climb a spiral: point number i (i = 0, 1, 2, 3) is 2 units from the vertical axis through the origin, turned 90 degrees times i counter-clockwise from the +X direction, and i units high. Give the four points.",
+      "expected": [[2,0,0],[0,2,1],[-2,0,2],[0,-2,3]],
+      "reference": { "nodes": [
+        { "id": "i", "component": "series", "inputs": { "start": 0, "step": 1, "count": 4 } },
+        { "id": "deg", "component": "multiply", "inputs": { "b": 90 } },
+        { "id": "a", "component": "radians" },
+        { "id": "p", "component": "construct_point", "inputs": { "x": 2 } },
+        { "id": "result", "component": "rotate_point" } ],
+        "wires": [ { "from": "i.series", "to": "deg.a" }, { "from": "deg.result", "to": "a.a" },
+                   { "from": "i.series", "to": "p.z" }, { "from": "p.point", "to": "result.point" },
+                   { "from": "a.result", "to": "result.angle" } ] }
+    },
+    {
+      "id": "shrink-toward-point",
+      "prompt": "Shrink the points (4,0,0), (0,4,0) and (4,4,2) to half their distance from the point (0,0,2). Give the new points.",
+      "expected": [[2,0,1],[0,2,1],[2,2,2]],
+      "reference": { "nodes": [
+        { "id": "result", "component": "scale_point", "inputs": { "point": [[4,0,0],[0,4,0],[4,4,2]], "center": [0,0,2], "factor": 0.5 } } ],
+        "wires": [] }
+    },
+    {
+      "id": "limited-total",
+      "prompt": "Take the numbers 0, 5, 10, 15 and 20. Limit each so that none is below 3 or above 12, then add them all up.",
+      "expected": [42],
+      "reference": { "nodes": [
+        { "id": "s", "component": "series", "inputs": { "start": 0, "step": 5, "count": 5 } },
+        { "id": "c", "component": "clamp", "inputs": { "min": 3, "max": 12 } },
+        { "id": "result", "component": "sum" } ],
+        "wires": [ { "from": "s.series", "to": "c.value" }, { "from": "c.result", "to": "result.values" } ] }
+    },
+    {
+      "id": "sine-wave",
+      "prompt": "Make 4 points along X at x = 0, 90, 180 and 270, each with a height z equal to the sine of x taken as degrees (y = 0). Give the points.",
+      "expected": [[0,0,0],[90,0,1],[180,0,0],[270,0,-1]],
+      "reference": { "nodes": [
+        { "id": "x", "component": "series", "inputs": { "start": 0, "step": 90, "count": 4 } },
+        { "id": "r", "component": "radians" },
+        { "id": "s", "component": "sine" },
+        { "id": "result", "component": "construct_point" } ],
+        "wires": [ { "from": "x.series", "to": "r.a" }, { "from": "r.result", "to": "s.a" },
+                   { "from": "x.series", "to": "result.x" }, { "from": "s.result", "to": "result.z" } ] }
+    },
+    {
+      "id": "farthest-grid-point",
+      "prompt": "A flat grid has 3 points along X and 3 along Y, spaced 2 apart, starting at the origin. How far from the origin is the point that is farthest from it?",
+      "expected": [5.656854249492381],
+      "reference": { "nodes": [
+        { "id": "g", "component": "grid", "inputs": { "count_x": 3, "count_y": 3, "spacing_x": 2, "spacing_y": 2 } },
+        { "id": "o", "component": "construct_point" },
+        { "id": "d", "component": "distance" },
+        { "id": "s", "component": "sort" },
+        { "id": "result", "component": "list_item", "inputs": { "index": -1 } } ],
+        "wires": [ { "from": "g.points", "to": "d.a" }, { "from": "o.point", "to": "d.b" },
+                   { "from": "d.distance", "to": "s.values" }, { "from": "s.values", "to": "result.values" } ] }
+    },
+    {
+      "id": "polygon-edge-lengths",
+      "prompt": "Take the 4 corners of a square on a circle of radius 1 around the origin (flat). Join each corner to the next one around, including the last back to the first, and give the length of each of the 4 edges.",
+      "expected": [1.4142135623730951,1.4142135623730951,1.4142135623730951,1.4142135623730951],
+      "reference": { "nodes": [
+        { "id": "c", "component": "circle_points", "inputs": { "radius": 1, "count": 4 } },
+        { "id": "next", "component": "shift", "inputs": { "offset": 1 } },
+        { "id": "edge", "component": "line" },
+        { "id": "result", "component": "line_length" } ],
+        "wires": [ { "from": "c.points", "to": "next.values" }, { "from": "c.points", "to": "edge.start" },
+                   { "from": "next.values", "to": "edge.end" }, { "from": "edge.line", "to": "result.line" } ] }
+    },
+    {
+      "id": "points-near-origin",
+      "prompt": "A flat grid has 4 points along X and 4 along Y, spaced 1 apart, starting at the origin. How many of its points are strictly closer than 2 to the origin?",
+      "expected": [4],
+      "reference": { "nodes": [
+        { "id": "g", "component": "grid", "inputs": { "count_x": 4, "count_y": 4 } },
+        { "id": "o", "component": "construct_point" },
+        { "id": "d", "component": "distance" },
+        { "id": "near", "component": "smaller_than", "inputs": { "b": 2 } },
+        { "id": "kept", "component": "cull_pattern" },
+        { "id": "result", "component": "length" } ],
+        "wires": [ { "from": "g.points", "to": "d.a" }, { "from": "o.point", "to": "d.b" },
+                   { "from": "d.distance", "to": "near.a" }, { "from": "g.points", "to": "kept.values" },
+                   { "from": "near.result", "to": "kept.pattern" }, { "from": "kept.values", "to": "result.values" } ] }
+    }
+  ]
+}

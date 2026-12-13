@@ -1,0 +1,11 @@
+{"nodes":[
+{"id":"base","component":"construct_point","inputs":{"x":[0,1,2,3,4],"y":0,"z":0}},
+{"id":"d","component":"distance","inputs":{"b":[2,0,0]}},
+{"id":"h","component":"remap","inputs":{"from_min":0,"from_max":2,"to_min":3,"to_max":1}},
+{"id":"result","component":"construct_point","inputs":{"x":[0,1,2,3,4],"y":0}}
+],"wires":[
+{"from":"base.point","to":"d.a"},
+{"from":"d.distance","to":"h.value"},
+
+{"from":"h.result","to":"result.z"}
+]}

@@ -1,0 +1,1 @@
+{"nodes":[{"id":"rot","component":"rotate_point","inputs":{"point":[[1,1,0],[-1,1,0],[-1,-1,0],[1,-1,0]],"angle":0.7853981633974483,"center":[0,0,0]}},{"id":"result","component":"move_point","inputs":{"dz":5}}],"wires":[{"from":"rot.point","to":"result.point"}]}

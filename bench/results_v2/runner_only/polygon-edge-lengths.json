@@ -1,0 +1,1 @@
+{"nodes":[{"id":"c","component":"circle_points","inputs":{"radius":1,"count":4}},{"id":"s","component":"shift","inputs":{"offset":1,"wrap":true}},{"id":"result","component":"distance","inputs":{}}],"wires":[{"from":"c.points","to":"s.values"},{"from":"c.points","to":"result.a"},{"from":"s.values","to":"result.b"}]}

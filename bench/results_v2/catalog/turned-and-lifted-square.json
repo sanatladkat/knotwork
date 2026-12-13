@@ -1,0 +1,1 @@
+{"nodes":[{"id":"d","component":"radians","inputs":{"a":45}},{"id":"r","component":"rotate_point","inputs":{"point":[[1,1,0],[-1,1,0],[-1,-1,0],[1,-1,0]]}},{"id":"result","component":"move_point","inputs":{"dz":5}}],"wires":[{"from":"d.result","to":"r.angle"},{"from":"r.point","to":"result.point"}]}

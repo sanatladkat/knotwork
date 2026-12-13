@@ -85,3 +85,14 @@ fn a_directory_of_answers_is_scored_with_missing_ones_counted() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn every_v2_reference_answer_scores_correct() {
+    let catalog = standard_catalog();
+    let tasks = load_tasks(Path::new("../../bench/tasks_v2.json")).unwrap();
+    assert_eq!(tasks.len(), 10);
+    for t in &tasks {
+        let o = score_graph(t, &catalog, &t.reference.to_string());
+        assert_eq!(o, Outcome::Correct, "task {}", t.id);
+    }
+}

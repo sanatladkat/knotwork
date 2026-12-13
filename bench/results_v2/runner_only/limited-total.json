@@ -1,0 +1,1 @@
+{"nodes":[{"id":"clamp","component":"clamp","inputs":{"value":[0,5,10,15,20],"min":3,"max":12}},{"id":"result","component":"sum","inputs":{}}],"wires":[{"from":"clamp.result","to":"result.values"}]}

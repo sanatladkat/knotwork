@@ -1,0 +1,1 @@
+{"nodes":[{"id":"r","component":"radians","inputs":{"a":[0,90,180,270]}},{"id":"s","component":"sine","inputs":{}},{"id":"result","component":"construct_point","inputs":{"x":[0,90,180,270],"y":0}}],"wires":[{"from":"r.result","to":"s.a"},{"from":"s.result","to":"result.z"}]}

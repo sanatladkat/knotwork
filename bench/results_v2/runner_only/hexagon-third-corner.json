@@ -1,0 +1,1 @@
+{"nodes":[{"id":"hex","component":"circle_points","inputs":{"radius":2,"count":6}},{"id":"result","component":"list_item","inputs":{"index":2}}],"wires":[{"from":"hex.points","to":"result.values"}]}
