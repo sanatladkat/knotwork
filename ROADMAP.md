@@ -32,7 +32,7 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 ## Stage 5: reach
 - [x] WASM build
 - [x] Minimal browser viewer (`web/`: sliders, component search, rotatable view of points and lines)
-- [ ] Publish the demo as a web page
+- [x] Publish the demo as a web page (GitHub Pages, deployed by `.github/workflows/pages.yml`)
 - [ ] glTF export
 
 ## Open questions

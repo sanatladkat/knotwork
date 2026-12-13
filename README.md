@@ -60,6 +60,8 @@ Tools: `search_components`, `describe_component`, `list_components`, `validate_g
 
 ## Browser demo
 
+Try it: https://sanatladkat.github.io/knotwork/
+
 The engine compiles to WebAssembly and the page runs the same tools an agent uses.
 
 ```
