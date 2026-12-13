@@ -1,0 +1,20 @@
+//! gh-core: a small Grasshopper-style node-graph engine.
+//!
+//! Components describe themselves ([`ComponentSpec`]), live in a [`Catalog`] that can be
+//! searched by task, and run over [`Tree`]s of [`Value`]s with list matching.
+
+pub mod catalog;
+pub mod component;
+pub mod eval;
+pub mod graph;
+pub mod tree;
+pub mod value;
+
+pub use catalog::{Catalog, SearchHit};
+pub use component::{
+    Component, ComponentError, ComponentSpec, ComputeResult, FnComponent, PortSpec,
+};
+pub use eval::{EvalError, Evaluation, apply, evaluate};
+pub use graph::{GraphFile, NodeDef, WireDef};
+pub use tree::{Path, Tree};
+pub use value::{Point3, Value, ValueType};

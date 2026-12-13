@@ -1,0 +1,60 @@
+# gh-rs
+
+A small Grasshopper-style node-graph engine in Rust, built so that **choosing the right component is not a guess**.
+
+> Status: early prototype (stage 1). It runs graphs of 10 starter components from a JSON file. There is no geometry kernel, no viewer and no agent server yet. See [ROADMAP.md](ROADMAP.md).
+
+## Why
+
+In visual scripting tools, a big hurdle for designers is not wiring nodes together. It is knowing which of hundreds of components and plugins does the job, and how it treats lists and data trees. AI assistants that build such graphs often pick components that don't exist or do something different from what was asked.
+
+gh-rs tries a different approach:
+
+- Every component **describes itself**: id, plain-language description, the words people use for the task, typed inputs and outputs, defaults.
+- The catalog is **searchable by task**: `gh-rs components search divide evenly` finds `range`.
+- The catalog is the **only** set of components that exist, so a human or an agent can't name one that isn't there.
+- Wires are **type-checked** before anything runs, and every error names the node and port.
+- A test checks that **every component produces exactly what it declares**.
+
+## Try it
+
+Requires Rust (edition 2024).
+
+```sh
+cargo run -p gh-cli -- components search divide evenly
+cargo run -p gh-cli -- components describe range
+cargo run -p gh-cli -- run examples/hello.json
+cargo run -p gh-cli -- run examples/hello.json --json
+```
+
+`examples/hello.json` builds six points along a line and measures each one's distance from the origin:
+
+```json
+{
+  "nodes": [
+    { "id": "xs", "component": "range", "inputs": { "from": 0, "to": 10, "steps": 5 } },
+    { "id": "pt", "component": "construct_point", "inputs": { "y": 3 } },
+    { "id": "origin", "component": "construct_point" },
+    { "id": "dist", "component": "distance" }
+  ],
+  "wires": [
+    { "from": "xs.values", "to": "pt.x" },
+    { "from": "pt.point", "to": "dist.a" },
+    { "from": "origin.point", "to": "dist.b" }
+  ]
+}
+```
+
+## Layout
+
+| Crate | What it holds |
+|---|---|
+| `gh-core` | values, data trees, the component trait, the searchable catalog, the graph format and the evaluator |
+| `gh-components` | the standard components and the tests that keep them honest |
+| `gh-cli` | the `gh-rs` command line, with `--json` output for scripts and agents |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how list matching and data trees work.
+
+## Contributing
+
+Issues and ideas are welcome, especially from people who use Grasshopper or similar tools: which component did you struggle to find?

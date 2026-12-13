@@ -1,0 +1,15 @@
+[package]
+name = "gh-cli"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+description = "Command line for gh-rs: run graphs, search and describe components"
+
+[[bin]]
+name = "gh-rs"
+path = "src/main.rs"
+
+[dependencies]
+gh-core.workspace = true
+gh-components.workspace = true
+serde_json.workspace = true

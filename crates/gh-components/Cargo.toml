@@ -1,0 +1,12 @@
+[package]
+name = "gh-components"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+description = "The standard component set for gh-core"
+
+[dependencies]
+gh-core.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

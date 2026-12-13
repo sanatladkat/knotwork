@@ -1,0 +1,159 @@
+//! The values that flow along wires.
+
+use std::fmt;
+
+/// A point in 3D space.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Point3 {
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+}
+
+impl Point3 {
+    pub const fn new(x: f64, y: f64, z: f64) -> Self {
+        Self { x, y, z }
+    }
+
+    pub fn distance_to(&self, other: &Point3) -> f64 {
+        let (dx, dy, dz) = (self.x - other.x, self.y - other.y, self.z - other.z);
+        (dx * dx + dy * dy + dz * dz).sqrt()
+    }
+
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!([self.x, self.y, self.z])
+    }
+
+    pub fn from_json(j: &serde_json::Value) -> Result<Self, String> {
+        let a = j.as_array().ok_or("a point must be an array [x, y, z]")?;
+        if a.len() != 3 {
+            return Err(format!("a point needs 3 numbers, got {}", a.len()));
+        }
+        let n = |i: usize| {
+            a[i].as_f64()
+                .ok_or_else(|| format!("point coordinate {i} is not a number"))
+        };
+        Ok(Self::new(n(0)?, n(1)?, n(2)?))
+    }
+}
+
+/// The type of a port. Wires may only connect ports of the same type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ValueType {
+    Number,
+    Bool,
+    Text,
+    Point,
+    Line,
+}
+
+impl ValueType {
+    pub fn name(&self) -> &'static str {
+        match self {
+            ValueType::Number => "number",
+            ValueType::Bool => "bool",
+            ValueType::Text => "text",
+            ValueType::Point => "point",
+            ValueType::Line => "line",
+        }
+    }
+}
+
+impl fmt::Display for ValueType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// A single value.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Value {
+    Number(f64),
+    Bool(bool),
+    Text(String),
+    Point(Point3),
+    Line { start: Point3, end: Point3 },
+}
+
+impl Value {
+    pub fn ty(&self) -> ValueType {
+        match self {
+            Value::Number(_) => ValueType::Number,
+            Value::Bool(_) => ValueType::Bool,
+            Value::Text(_) => ValueType::Text,
+            Value::Point(_) => ValueType::Point,
+            Value::Line { .. } => ValueType::Line,
+        }
+    }
+
+    pub fn to_json(&self) -> serde_json::Value {
+        match self {
+            Value::Number(n) => serde_json::json!(n),
+            Value::Bool(b) => serde_json::json!(b),
+            Value::Text(s) => serde_json::json!(s),
+            Value::Point(p) => p.to_json(),
+            Value::Line { start, end } => {
+                serde_json::json!({ "start": start.to_json(), "end": end.to_json() })
+            }
+        }
+    }
+
+    /// Parse a JSON literal as a single value of the expected type.
+    pub fn from_json(j: &serde_json::Value, ty: ValueType) -> Result<Value, String> {
+        match ty {
+            ValueType::Number => j
+                .as_f64()
+                .map(Value::Number)
+                .ok_or_else(|| format!("expected a number, got {j}")),
+            ValueType::Bool => j
+                .as_bool()
+                .map(Value::Bool)
+                .ok_or_else(|| format!("expected true or false, got {j}")),
+            ValueType::Text => j
+                .as_str()
+                .map(|s| Value::Text(s.to_string()))
+                .ok_or_else(|| format!("expected a string, got {j}")),
+            ValueType::Point => Point3::from_json(j).map(Value::Point),
+            ValueType::Line => {
+                let start = j.get("start").ok_or("a line needs a 'start' point")?;
+                let end = j.get("end").ok_or("a line needs an 'end' point")?;
+                Ok(Value::Line {
+                    start: Point3::from_json(start)?,
+                    end: Point3::from_json(end)?,
+                })
+            }
+        }
+    }
+}
+
+fn fmt_number(n: f64) -> String {
+    if n.fract() == 0.0 && n.abs() < 1e15 {
+        return format!("{n:.0}");
+    }
+    let s = format!("{n:.6}");
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+impl fmt::Display for Point3 {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "({}, {}, {})",
+            fmt_number(self.x),
+            fmt_number(self.y),
+            fmt_number(self.z)
+        )
+    }
+}
+
+impl fmt::Display for Value {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Value::Number(n) => f.write_str(&fmt_number(*n)),
+            Value::Bool(b) => write!(f, "{b}"),
+            Value::Text(s) => write!(f, "{s:?}"),
+            Value::Point(p) => write!(f, "{p}"),
+            Value::Line { start, end } => write!(f, "{start} -> {end}"),
+        }
+    }
+}
