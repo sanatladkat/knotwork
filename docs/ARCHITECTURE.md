@@ -2,7 +2,7 @@
 
 ## Pieces
 
-- **Value / ValueType** (`value.rs`): number, bool, text, point, line. A wire can only join ports of the same type. There is no implicit conversion yet.
+- **Value / ValueType** (`value.rs`): number, bool, text, point, line. A wire can only join ports of the same type. There is no implicit conversion yet. A port may also be generic (`any`), see below.
 - **Tree / Path** (`tree.rs`): values grouped into branches addressed by a path such as `{0;2}`. A single value is a tree with one branch holding one item.
 - **Component / ComponentSpec** (`component.rs`): a component describes itself (id, name, category, description, keywords, typed ports with defaults and an access mode) and runs in one of two modes. *Item* components compute one set of matched input items at a time. *Branch* components (those with a list input) receive a whole list. The engine handles trees and list matching, so components stay simple.
 - **Catalog** (`catalog.rs`): the only components that exist, with task search.
@@ -33,12 +33,21 @@ A component with a list input (for example `sum` or `shift`) runs once per branc
 
 This is a simplified version of how Grasshopper matches lists. It is deliberately strict so that surprises become errors.
 
+## Generic ports
+
+A port of type `any` accepts one concrete type, and **all `any` ports of one component share the same type** in a given graph. The type is worked out per node, in run order: from what is wired into it, from the type of a literal, or from a default. `reverse` of points gives points; `merge` of numbers and text is an error that names the port.
+
+- A wire into a fixed-type port from a generic output is checked against the resolved type, so a list of numbers cannot be wired into `distance`.
+- If nothing fixes the type, the error names the missing input.
+- At run time the engine also checks that every value on generic inputs has one type, and that generic outputs have that type.
+
 ## Literals
 
-A JSON array is a list of items. An array of three numbers for a `point` input is a single point. An array of arrays is a list of points.
+A JSON array is a list of items. On a fixed `point` port, an array of three numbers is a single point and an array of arrays is a list of points. On a generic port an array is always a list, so `[1, 2, 3]` is three numbers and a single point is written `[[1, 2, 3]]`. An empty list has no type and is rejected on a generic port.
 
 ## Known limits
 
-- Ports have fixed types, so list components currently work on lists of numbers only. Generic ports are planned.
+- Only one type variable per component: two generic ports cannot have different types.
+- `sum`, `average` and `sort` work on numbers only.
 - No geometry beyond points and lines.
 - Components with no inputs are not supported.

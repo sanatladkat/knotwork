@@ -78,6 +78,15 @@ impl ComponentSpec {
         self.outputs.iter().position(|p| p.name == name)
     }
 
+    /// True if any port is generic (`any`). All generic ports of a component share one
+    /// concrete type, which is worked out per node from its wires and literals.
+    pub fn is_generic(&self) -> bool {
+        self.inputs
+            .iter()
+            .chain(&self.outputs)
+            .any(|p| p.ty == ValueType::Any)
+    }
+
     /// True if any input takes a whole list. Such a component runs once per branch
     /// instead of once per item.
     pub fn is_branch(&self) -> bool {

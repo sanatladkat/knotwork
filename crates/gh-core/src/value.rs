@@ -45,6 +45,9 @@ pub enum ValueType {
     Text,
     Point,
     Line,
+    /// Only for ports. A generic port accepts any one concrete type. All generic ports
+    /// of a component must end up with the same type in a given graph.
+    Any,
 }
 
 impl ValueType {
@@ -55,6 +58,7 @@ impl ValueType {
             ValueType::Text => "text",
             ValueType::Point => "point",
             ValueType::Line => "line",
+            ValueType::Any => "any",
         }
     }
 }
@@ -98,9 +102,39 @@ impl Value {
         }
     }
 
+    /// Work out the type of one JSON item: a number, true/false, a string, a line
+    /// object with "start" and "end", or an array of exactly three numbers (a point).
+    pub fn infer_item_type(j: &serde_json::Value) -> Result<ValueType, String> {
+        use serde_json::Value as J;
+        match j {
+            J::Number(_) => Ok(ValueType::Number),
+            J::Bool(_) => Ok(ValueType::Bool),
+            J::String(_) => Ok(ValueType::Text),
+            J::Object(o) if o.contains_key("start") && o.contains_key("end") => Ok(ValueType::Line),
+            J::Array(items) if items.len() == 3 && items.iter().all(J::is_number) => {
+                Ok(ValueType::Point)
+            }
+            other => Err(format!("cannot tell what type {other} is")),
+        }
+    }
+
+    /// Work out the type of a literal given to a generic port. On a generic port a JSON
+    /// array is always a list and takes the type of its first item, so three numbers
+    /// `[1, 2, 3]` are a list of numbers and a single point is written `[[1, 2, 3]]`.
+    pub fn infer_type(j: &serde_json::Value) -> Result<ValueType, String> {
+        match j {
+            serde_json::Value::Array(items) => match items.first() {
+                Some(first) => Self::infer_item_type(first),
+                None => Err("cannot tell the type of an empty list".to_string()),
+            },
+            single => Self::infer_item_type(single),
+        }
+    }
+
     /// Parse a JSON literal as a single value of the expected type.
     pub fn from_json(j: &serde_json::Value, ty: ValueType) -> Result<Value, String> {
         match ty {
+            ValueType::Any => Self::from_json(j, Self::infer_item_type(j)?),
             ValueType::Number => j
                 .as_f64()
                 .map(Value::Number)

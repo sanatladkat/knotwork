@@ -70,6 +70,7 @@ fn spec_json(s: &ComponentSpec) -> serde_json::Value {
         "description": s.description,
         "keywords": s.keywords,
         "mode": if s.is_branch() { "branch" } else { "item" },
+        "generic": s.is_generic(),
         "tree_behavior": s.tree_behavior(),
         "inputs": s.inputs.iter().map(port_json).collect::<Vec<_>>(),
         "outputs": s.outputs.iter().map(port_json).collect::<Vec<_>>(),
@@ -155,6 +156,11 @@ fn describe(catalog: &Catalog, id: &str, json: bool) -> Result<String, String> {
     let mut out = format!("{} ({})\n{}\n", s.id, s.category, s.description);
     out.push_str(&format!("also known as: {}\n", s.keywords.join(", ")));
     out.push_str(&format!("lists and trees: {}\n", s.tree_behavior()));
+    if s.is_generic() {
+        out.push_str(
+            "generic: every 'any' port is the same type, decided by what you wire or give it\n",
+        );
+    }
     out.push_str("inputs:\n");
     out.push_str(&s.inputs.iter().map(port).collect::<Vec<_>>().join("\n"));
     out.push_str("\noutputs:\n");

@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    { "id": "a", "component": "construct_point", "inputs": { "x": 0, "y": 0, "z": 0 } },
+    { "id": "b", "component": "construct_point", "inputs": { "x": 10, "y": 0, "z": 0 } },
+    { "id": "seg", "component": "line" },
+    { "id": "pts", "component": "divide_line", "inputs": { "segments": 5 } },
+    { "id": "xyz", "component": "deconstruct_point" },
+    { "id": "far", "component": "larger_than", "inputs": { "b": 4 } },
+    { "id": "kept", "component": "cull_pattern" },
+    { "id": "how_many", "component": "length" },
+    { "id": "farthest", "component": "list_item", "inputs": { "index": -1 } }
+  ],
+  "wires": [
+    { "from": "a.point", "to": "seg.start" },
+    { "from": "b.point", "to": "seg.end" },
+    { "from": "seg.line", "to": "pts.line" },
+    { "from": "pts.points", "to": "xyz.point" },
+    { "from": "xyz.x", "to": "far.a" },
+    { "from": "pts.points", "to": "kept.values" },
+    { "from": "far.result", "to": "kept.pattern" },
+    { "from": "kept.values", "to": "how_many.values" },
+    { "from": "kept.values", "to": "farthest.values" }
+  ]
+}

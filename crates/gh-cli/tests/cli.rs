@@ -80,3 +80,33 @@ fn list_components_example_gives_hand_checked_numbers() {
     assert_eq!(v["count"]["length"]["{0}"][0], 7.0);
     assert_eq!(v["last_x"]["item"]["{0}"][0], 12.0);
 }
+
+#[test]
+fn generic_example_filters_points_and_describe_explains_any() {
+    let (ok, out, err) = stdout(
+        bin()
+            .args(["run"])
+            .arg(example("filter_points.json"))
+            .arg("--json"),
+    );
+    assert!(ok, "{err}");
+    let v: serde_json::Value = serde_json::from_str(&out).expect("valid json");
+    // x = 0,2,4,6,8,10; only 6, 8 and 10 are larger than 4.
+    assert_eq!(v["how_many"]["length"]["{0}"][0], 3.0);
+    assert_eq!(
+        v["farthest"]["item"]["{0}"][0],
+        serde_json::json!([10.0, 0.0, 0.0])
+    );
+
+    let (ok, out, _) = stdout(bin().args(["components", "describe", "reverse"]));
+    assert!(ok);
+    assert!(
+        out.contains("generic: every 'any' port is the same type"),
+        "{out}"
+    );
+    let (ok, out, _) = stdout(bin().args(["components", "describe", "reverse", "--json"]));
+    assert!(ok);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(v["generic"], true);
+    assert_eq!(v["inputs"][0]["type"], "any");
+}

@@ -17,11 +17,12 @@ Each stage should be finished and tested before the next one starts.
 
 ## Stage 3: general-purpose building blocks
 Grasshopper is broad, so this stage widens the engine and the catalog together. The catalog stays the rule: nothing is added without a description, keywords, typed ports and a test.
-- [ ] Generic list components that work on any value type (needs generic ports)
+- [x] Generic ports and list components that work on any value type: length, reverse, list_item, shift, take, merge, cull_pattern, repeat
+- [x] Logic: larger_than, smaller_than, equals, and, or, not, if
 - [ ] Vectors, planes, transforms
 - [ ] Polylines and simple meshes, with a decision recorded on which geometry crates to use
-- [ ] Booleans, comparisons and conditional logic (`if`, `equals`, `larger than`, `cull pattern`)
 - [ ] Text components
+- [ ] Tree operations (flatten, graft, simplify, path mapping)
 - [ ] Item-count mismatch rules for list-mode inputs beyond the current strict single-item rule
 
 ## Stage 4: agents and a measurable claim

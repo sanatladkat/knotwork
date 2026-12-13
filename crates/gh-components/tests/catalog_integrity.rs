@@ -4,6 +4,14 @@ use gh_components::standard_catalog;
 use gh_core::{Access, Point3, Value, ValueType};
 use std::collections::HashSet;
 
+const CONCRETE: [ValueType; 5] = [
+    ValueType::Number,
+    ValueType::Bool,
+    ValueType::Text,
+    ValueType::Point,
+    ValueType::Line,
+];
+
 fn sample(ty: ValueType) -> Value {
     match ty {
         ValueType::Number => Value::Number(2.0),
@@ -14,16 +22,17 @@ fn sample(ty: ValueType) -> Value {
             start: Point3::new(0.0, 0.0, 0.0),
             end: Point3::new(1.0, 1.0, 1.0),
         },
+        ValueType::Any => panic!("sample() needs a concrete type"),
     }
 }
 
 #[test]
 fn every_component_is_documented() {
     let cat = standard_catalog();
-    // 10 from stage 1, plus 6 math, 7 list and 6 geometry components from stage 2.
+    // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
     assert_eq!(
         cat.len(),
-        29,
+        40,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {
@@ -63,54 +72,125 @@ fn every_component_is_documented() {
     }
 }
 
-#[test]
-fn declared_outputs_match_what_components_produce() {
-    let cat = standard_catalog();
-    for s in cat.specs() {
-        // One sample (or default) per input. List inputs get a list of three.
-        let singles: Vec<Value> = s
+/// Run one component with sample inputs, binding every generic port to `bind`.
+fn run_sample(
+    cat: &gh_core::Catalog,
+    id: &str,
+    bind: Option<ValueType>,
+) -> (Vec<Vec<Value>>, gh_core::ComponentSpec) {
+    let s = cat.get(id).unwrap().spec().clone();
+    let concrete = |p: &gh_core::PortSpec| {
+        if p.ty == ValueType::Any {
+            bind.expect("generic component needs a type")
+        } else {
+            p.ty
+        }
+    };
+    let singles: Vec<Value> = s
+        .inputs
+        .iter()
+        .map(|p| match (&p.default, p.ty) {
+            (Some(d), ty) if ty != ValueType::Any => d.clone(),
+            _ => sample(concrete(p)),
+        })
+        .collect();
+    for (a, p) in singles.iter().zip(&s.inputs) {
+        assert_eq!(
+            a.ty(),
+            concrete(p),
+            "{}.{}: sample has the wrong type",
+            s.id,
+            p.name
+        );
+    }
+    let comp = cat.get(id).unwrap();
+    let out = if s.is_branch() {
+        let lists: Vec<Vec<Value>> = s
             .inputs
             .iter()
-            .map(|p| p.default.clone().unwrap_or_else(|| sample(p.ty)))
+            .zip(&singles)
+            .map(|(p, v)| match p.access {
+                Access::List => vec![v.clone(); 3],
+                Access::Item => vec![v.clone()],
+            })
             .collect();
-        for (a, p) in singles.iter().zip(&s.inputs) {
-            assert_eq!(
-                a.ty(),
-                p.ty,
-                "{}.{}: default has the wrong type",
-                s.id,
-                p.name
-            );
-        }
-        let comp = cat.get(&s.id).unwrap();
-        let out = if s.is_branch() {
-            let lists: Vec<Vec<Value>> = s
-                .inputs
-                .iter()
-                .zip(&singles)
-                .map(|(p, v)| match p.access {
-                    Access::List => vec![v.clone(); 3],
-                    Access::Item => vec![v.clone()],
-                })
-                .collect();
-            let refs: Vec<&[Value]> = lists.iter().map(Vec::as_slice).collect();
-            comp.compute_branch(&refs)
+        let refs: Vec<&[Value]> = lists.iter().map(Vec::as_slice).collect();
+        comp.compute_branch(&refs)
+    } else {
+        comp.compute(&singles)
+    }
+    .unwrap_or_else(|e| panic!("{id} ({bind:?}): failed on sample input: {e}"));
+    (out, s)
+}
+
+#[test]
+fn declared_outputs_match_what_components_produce_for_every_type() {
+    let cat = standard_catalog();
+    for spec in cat.specs() {
+        // Generic components are checked once per concrete type.
+        let binds: Vec<Option<ValueType>> = if spec.is_generic() {
+            CONCRETE.iter().copied().map(Some).collect()
         } else {
-            comp.compute(&singles)
-        }
-        .unwrap_or_else(|e| panic!("{}: failed on sample input: {e}", s.id));
-        assert_eq!(
-            out.len(),
-            s.outputs.len(),
-            "{}: wrong number of outputs",
-            s.id
-        );
-        for (vals, port) in out.iter().zip(&s.outputs) {
-            assert!(!vals.is_empty(), "{}.{}: produced nothing", s.id, port.name);
-            for v in vals {
-                assert_eq!(v.ty(), port.ty, "{}.{}: wrong output type", s.id, port.name);
+            vec![None]
+        };
+        for bind in binds {
+            let (out, s) = run_sample(&cat, &spec.id, bind);
+            assert_eq!(
+                out.len(),
+                s.outputs.len(),
+                "{}: wrong number of outputs",
+                s.id
+            );
+            for (vals, port) in out.iter().zip(&s.outputs) {
+                assert!(
+                    !vals.is_empty(),
+                    "{}.{} ({bind:?}): produced nothing",
+                    s.id,
+                    port.name
+                );
+                let expected = if port.ty == ValueType::Any {
+                    bind.unwrap()
+                } else {
+                    port.ty
+                };
+                for v in vals {
+                    assert_eq!(
+                        v.ty(),
+                        expected,
+                        "{}.{} ({bind:?}): wrong output type",
+                        s.id,
+                        port.name
+                    );
+                }
             }
         }
+    }
+}
+
+#[test]
+fn some_components_really_are_generic() {
+    let cat = standard_catalog();
+    let generic: Vec<&str> = cat
+        .specs()
+        .filter(|s| s.is_generic())
+        .map(|s| s.id.as_str())
+        .collect();
+    for id in [
+        "length",
+        "reverse",
+        "list_item",
+        "shift",
+        "take",
+        "merge",
+        "cull_pattern",
+        "repeat",
+        "equals",
+        "if",
+    ] {
+        assert!(generic.contains(&id), "{id} should be generic");
+    }
+    for id in ["sum", "average", "sort", "add"] {
+        assert!(!generic.contains(&id), "{id} should stay number-only");
     }
 }
 
@@ -151,6 +231,14 @@ fn search_finds_components_by_task_words() {
     assert_eq!(top("rotate a list").as_deref(), Some("shift"));
     assert_eq!(top("points along a line").as_deref(), Some("divide_line"));
     assert_eq!(top("distances").as_deref(), Some("distance"));
+    assert_eq!(top("join two lists").as_deref(), Some("merge"));
+    assert_eq!(
+        top("keep every other item").as_deref(),
+        Some("cull_pattern")
+    );
+    assert_eq!(top("choose between two values").as_deref(), Some("if"));
+    assert_eq!(top("is greater than").as_deref(), Some("larger_than"));
+    assert_eq!(top("make copies").as_deref(), Some("repeat"));
     assert!(cat.search("zzzz nothing matches").is_empty());
     assert!(cat.search("   ").is_empty());
 }

@@ -1,8 +1,8 @@
 # gh-rs
 
-A small Grasshopper-style node-graph engine in Rust, built so that **choosing the right component is not a guess**.
+A small node-graph engine for visual programming, written in Rust and built so that **choosing the right component is not a guess**. It borrows the model of nodes, wires and data trees that Grasshopper made familiar, but it is standalone: it does not use, load or require Rhino or Grasshopper.
 
-> Status: early prototype (stage 2 of 5). It runs graphs of 29 components (math, lists, points and lines) from a JSON file. There is no full geometry kernel, no viewer and no agent server yet. The aim is a general Grasshopper-style engine; the catalog is the rule it grows by. See [ROADMAP.md](ROADMAP.md).
+> Status: early prototype (stage 3 of 5, in progress). It runs graphs of 40 components (math, lists, logic, points and lines) from a JSON file. Lists work on any type. There is no full geometry kernel, no viewer and no agent server yet. The aim is a general-purpose engine; the catalog is the rule it grows by. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
@@ -26,6 +26,7 @@ cargo run -p gh-cli -- components describe range
 cargo run -p gh-cli -- run examples/hello.json
 cargo run -p gh-cli -- run examples/hello.json --json
 cargo run -p gh-cli -- run examples/polyline_stats.json
+cargo run -p gh-cli -- run examples/filter_points.json
 ```
 
 `examples/hello.json` builds six points along a line and measures each one's distance from the origin:

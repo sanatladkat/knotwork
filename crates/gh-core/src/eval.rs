@@ -57,6 +57,13 @@ pub enum EvalError {
         node: String,
         port: String,
     },
+    GenericConflict {
+        node: String,
+        port: String,
+        expected: ValueType,
+        found: ValueType,
+    },
+    UnboundGeneric(String),
     Cycle(Vec<String>),
     Component {
         node: String,
@@ -105,6 +112,19 @@ impl fmt::Display for EvalError {
                 f,
                 "input '{node}.{port}' has no wire, no literal and no default"
             ),
+            GenericConflict {
+                node,
+                port,
+                expected,
+                found,
+            } => write!(
+                f,
+                "input '{node}.{port}' is {found}, but the other generic ports of '{node}' are {expected}; all 'any' ports of a component must be the same type"
+            ),
+            UnboundGeneric(node) => write!(
+                f,
+                "cannot tell the type of the generic ports on '{node}'; wire or give a value to one of its 'any' inputs"
+            ),
             Cycle(nodes) => write!(f, "the graph has a cycle involving: {}", nodes.join(", ")),
             Component { node, message } => write!(f, "node '{node}' failed: {message}"),
         }
@@ -130,10 +150,12 @@ fn split_end(s: &str) -> Result<(&str, &str), EvalError> {
         .ok_or_else(|| EvalError::BadWireEnd(s.to_string()))
 }
 
-/// A JSON literal becomes a tree. A JSON array is a list of items, except that
-/// an array of three numbers is one point.
-fn literal_tree(j: &serde_json::Value, ty: ValueType) -> Result<Tree, String> {
+/// A JSON literal becomes a tree. A JSON array is a list of items, except that on a
+/// fixed `point` port an array of three numbers is one point. On a generic port an
+/// array is always a list.
+fn literal_tree(j: &serde_json::Value, ty: ValueType, generic: bool) -> Result<Tree, String> {
     let is_list = match (j, ty) {
+        (serde_json::Value::Array(_), _) if generic => true,
         (serde_json::Value::Array(items), ValueType::Point) => {
             !items.is_empty() && items.iter().all(|i| i.is_array())
         }
@@ -148,6 +170,34 @@ fn literal_tree(j: &serde_json::Value, ty: ValueType) -> Result<Tree, String> {
     } else {
         Ok(Tree::from_item(Value::from_json(j, ty)?))
     }
+}
+
+/// Fix the single concrete type shared by a component's generic ports.
+fn bind(
+    bound: &mut Option<ValueType>,
+    ty: ValueType,
+    node: &str,
+    port: &str,
+) -> Result<(), EvalError> {
+    match bound {
+        None => {
+            *bound = Some(ty);
+            Ok(())
+        }
+        Some(b) if *b == ty => Ok(()),
+        Some(b) => Err(EvalError::GenericConflict {
+            node: node.to_string(),
+            port: port.to_string(),
+            expected: *b,
+            found: ty,
+        }),
+    }
+}
+
+struct WireInfo {
+    from_node: usize,
+    from_out: usize,
+    name: String,
 }
 
 pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, EvalError> {
@@ -168,8 +218,9 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
         comps.push(c);
     }
 
-    // 2. Wires: (to node, to input index) -> (from node, from output index).
-    let mut incoming: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
+    // 2. Wires: which node and port each input comes from. Types are checked later,
+    //    once generic ports have been resolved.
+    let mut incoming: HashMap<(usize, usize), WireInfo> = HashMap::new();
     let mut has_outgoing = vec![false; graph.nodes.len()];
     let mut deps: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); graph.nodes.len()];
     for w in &graph.wires {
@@ -184,29 +235,26 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
             wire: wire_name.clone(),
             node: tnode.to_string(),
         })?;
-        let fspec = comps[fi].spec();
-        let tspec = comps[ti].spec();
-        let oi = fspec
+        let oi = comps[fi]
+            .spec()
             .output_index(fport)
             .ok_or_else(|| EvalError::UnknownPort {
                 node: fnode.to_string(),
                 port: fport.to_string(),
             })?;
-        let ii = tspec
+        let ii = comps[ti]
+            .spec()
             .input_index(tport)
             .ok_or_else(|| EvalError::UnknownPort {
                 node: tnode.to_string(),
                 port: tport.to_string(),
             })?;
-        let (from_ty, to_ty) = (fspec.outputs[oi].ty, tspec.inputs[ii].ty);
-        if from_ty != to_ty {
-            return Err(EvalError::TypeMismatch {
-                wire: wire_name,
-                from: from_ty,
-                to: to_ty,
-            });
-        }
-        if incoming.insert((ti, ii), (fi, oi)).is_some() {
+        let info = WireInfo {
+            from_node: fi,
+            from_out: oi,
+            name: wire_name,
+        };
+        if incoming.insert((ti, ii), info).is_some() {
             return Err(EvalError::MultipleWires {
                 node: tnode.to_string(),
                 port: tport.to_string(),
@@ -216,34 +264,7 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
         deps[ti].insert(fi);
     }
 
-    // 3. Literals.
-    let mut literals: HashMap<(usize, usize), Tree> = HashMap::new();
-    for (ni, n) in graph.nodes.iter().enumerate() {
-        let spec = comps[ni].spec();
-        for (port, j) in &n.inputs {
-            let ii = spec
-                .input_index(port)
-                .ok_or_else(|| EvalError::UnknownPort {
-                    node: n.id.clone(),
-                    port: port.clone(),
-                })?;
-            if incoming.contains_key(&(ni, ii)) {
-                return Err(EvalError::WireAndLiteral {
-                    node: n.id.clone(),
-                    port: port.clone(),
-                });
-            }
-            let t =
-                literal_tree(j, spec.inputs[ii].ty).map_err(|reason| EvalError::BadLiteral {
-                    node: n.id.clone(),
-                    port: port.clone(),
-                    reason,
-                })?;
-            literals.insert((ni, ii), t);
-        }
-    }
-
-    // 4. Order (Kahn). Nodes with the same readiness run in file order.
+    // 3. Order (Kahn). Nodes with the same readiness run in file order.
     let mut remaining: Vec<usize> = deps.iter().map(BTreeSet::len).collect();
     let mut dependents: Vec<Vec<usize>> = vec![Vec::new(); graph.nodes.len()];
     for (ti, ds) in deps.iter().enumerate() {
@@ -272,6 +293,99 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
         return Err(EvalError::Cycle(stuck));
     }
 
+    // 4. Types and literals, in run order so every node's inputs are already resolved.
+    //    All generic ports of a node are bound to one concrete type.
+    let mut out_types: Vec<Vec<ValueType>> = vec![Vec::new(); graph.nodes.len()];
+    let mut literals: HashMap<(usize, usize), Tree> = HashMap::new();
+    for &ni in &order {
+        let node = &graph.nodes[ni];
+        let spec = comps[ni].spec();
+        let mut bound: Option<ValueType> = None;
+
+        for (ii, port) in spec.inputs.iter().enumerate() {
+            if let Some(w) = incoming.get(&(ni, ii)) {
+                let upstream = out_types[w.from_node][w.from_out];
+                if port.ty == ValueType::Any {
+                    bind(&mut bound, upstream, &node.id, &port.name)?;
+                } else if port.ty != upstream {
+                    return Err(EvalError::TypeMismatch {
+                        wire: w.name.clone(),
+                        from: upstream,
+                        to: port.ty,
+                    });
+                }
+            }
+        }
+
+        for (pname, j) in &node.inputs {
+            let ii = spec
+                .input_index(pname)
+                .ok_or_else(|| EvalError::UnknownPort {
+                    node: node.id.clone(),
+                    port: pname.clone(),
+                })?;
+            if incoming.contains_key(&(ni, ii)) {
+                return Err(EvalError::WireAndLiteral {
+                    node: node.id.clone(),
+                    port: pname.clone(),
+                });
+            }
+            let bad = |reason: String| EvalError::BadLiteral {
+                node: node.id.clone(),
+                port: pname.clone(),
+                reason,
+            };
+            let generic = spec.inputs[ii].ty == ValueType::Any;
+            let ty = if generic {
+                let t = Value::infer_type(j).map_err(bad)?;
+                bind(&mut bound, t, &node.id, pname)?;
+                t
+            } else {
+                spec.inputs[ii].ty
+            };
+            let tree = literal_tree(j, ty, generic).map_err(bad)?;
+            literals.insert((ni, ii), tree);
+        }
+
+        // A generic input that is neither wired nor given a value may still have a default.
+        for (ii, port) in spec.inputs.iter().enumerate() {
+            if port.ty == ValueType::Any
+                && !incoming.contains_key(&(ni, ii))
+                && !literals.contains_key(&(ni, ii))
+                && let Some(d) = &port.default
+            {
+                bind(&mut bound, d.ty(), &node.id, &port.name)?;
+            }
+        }
+
+        let mut outs = Vec::with_capacity(spec.outputs.len());
+        for p in &spec.outputs {
+            if p.ty != ValueType::Any {
+                outs.push(p.ty);
+                continue;
+            }
+            match bound {
+                Some(t) => outs.push(t),
+                None => {
+                    // Say which input is missing if that is the cause.
+                    if let Some((_, port)) = spec.inputs.iter().enumerate().find(|(ii, port)| {
+                        port.ty == ValueType::Any
+                            && !incoming.contains_key(&(ni, *ii))
+                            && !literals.contains_key(&(ni, *ii))
+                            && port.default.is_none()
+                    }) {
+                        return Err(EvalError::MissingInput {
+                            node: node.id.clone(),
+                            port: port.name.clone(),
+                        });
+                    }
+                    return Err(EvalError::UnboundGeneric(node.id.clone()));
+                }
+            }
+        }
+        out_types[ni] = outs;
+    }
+
     // 5. Run.
     let mut results: Vec<Vec<Tree>> = vec![Vec::new(); graph.nodes.len()];
     for &ni in &order {
@@ -279,8 +393,8 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
         let spec = comps[ni].spec();
         let mut inputs: Vec<Tree> = Vec::with_capacity(spec.inputs.len());
         for (ii, port) in spec.inputs.iter().enumerate() {
-            if let Some(&(fi, oi)) = incoming.get(&(ni, ii)) {
-                inputs.push(results[fi][oi].clone());
+            if let Some(w) = incoming.get(&(ni, ii)) {
+                inputs.push(results[w.from_node][w.from_out].clone());
             } else if let Some(t) = literals.get(&(ni, ii)) {
                 inputs.push(t.clone());
             } else if let Some(d) = &port.default {
@@ -318,8 +432,10 @@ pub fn evaluate(graph: &GraphFile, catalog: &Catalog) -> Result<Evaluation, Eval
 const EMPTY: &[Value] = &[];
 
 /// Append one component result to the output trees, checking it against the spec.
+/// A generic output must have the type the generic inputs have (`bound`), when known.
 fn record(
     spec: &ComponentSpec,
+    bound: Option<ValueType>,
     produced: Vec<Vec<Value>>,
     outs: &mut [Tree],
     path: &Path,
@@ -333,12 +449,20 @@ fn record(
         ));
     }
     for (k, (o, vals)) in outs.iter_mut().zip(produced).enumerate() {
-        if let Some(bad) = vals.iter().find(|v| v.ty() != spec.outputs[k].ty) {
+        let port = &spec.outputs[k];
+        let expected = if port.ty == ValueType::Any {
+            bound
+        } else {
+            Some(port.ty)
+        };
+        if let Some(e) = expected
+            && let Some(bad) = vals.iter().find(|v| v.ty() != e)
+        {
             return Err(format!(
                 "{} output '{}' is declared {} but produced {}",
                 spec.id,
-                spec.outputs[k].name,
-                spec.outputs[k].ty,
+                port.name,
+                e,
                 bad.ty()
             ));
         }
@@ -347,9 +471,36 @@ fn record(
     Ok(())
 }
 
+/// The one type shared by the generic inputs, read from the data. All values on generic
+/// inputs must have it.
+fn bound_type(spec: &ComponentSpec, inputs: &[Tree]) -> Result<Option<ValueType>, String> {
+    let mut bound: Option<ValueType> = None;
+    for (p, t) in spec.inputs.iter().zip(inputs) {
+        if p.ty != ValueType::Any {
+            continue;
+        }
+        for v in t.branches().values().flatten() {
+            match bound {
+                None => bound = Some(v.ty()),
+                Some(b) if b == v.ty() => {}
+                Some(b) => {
+                    return Err(format!(
+                        "generic inputs of {} mix {} and {} values",
+                        spec.id,
+                        b,
+                        v.ty()
+                    ));
+                }
+            }
+        }
+    }
+    Ok(bound)
+}
+
 /// Run one component over its input trees, with list matching.
 pub fn apply(comp: &dyn Component, inputs: &[Tree]) -> Result<Vec<Tree>, String> {
     let spec = comp.spec();
+    let bound = bound_type(spec, inputs)?;
     let mut outs = vec![Tree::new(); spec.outputs.len()];
 
     let mut driver: BTreeSet<Path> = BTreeSet::new();
@@ -411,7 +562,7 @@ pub fn apply(comp: &dyn Component, inputs: &[Tree]) -> Result<Vec<Tree>, String>
             let produced = comp
                 .compute_branch(&lists)
                 .map_err(|e| format!("{} at path {path}: {e}", spec.id))?;
-            record(spec, produced, &mut outs, path)?;
+            record(spec, bound, produced, &mut outs, path)?;
             continue;
         }
 
@@ -427,7 +578,7 @@ pub fn apply(comp: &dyn Component, inputs: &[Tree]) -> Result<Vec<Tree>, String>
             let produced = comp
                 .compute(&args)
                 .map_err(|e| format!("{} at path {path}, item {i}: {e}", spec.id))?;
-            record(spec, produced, &mut outs, path)?;
+            record(spec, bound, produced, &mut outs, path)?;
         }
     }
     Ok(outs)
