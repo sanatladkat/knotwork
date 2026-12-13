@@ -186,5 +186,63 @@ export const EXAMPLES = {
   },
 };
 
+// One finger-jointed panel laid out on the sheet: the shape, its position, and a closed outline.
+function panel(id, size, modes, at = {}) {
+  const wire = (from, to) => ({ from, to });
+  return {
+    nodes: [
+      { id, component: "finger_rectangle", inputs: modes },
+      { id: `${id}_at`, component: "move_point" },
+      { id: `${id}_next`, component: "shift" },
+      { id: `${id}_edge`, component: "line" },
+    ],
+    wires: [
+      wire(size[0], `${id}.width`), wire(size[1], `${id}.height`),
+      wire("finger.value", `${id}.finger`), wire("thickness.value", `${id}.depth`),
+      wire(`${id}.points`, `${id}_at.point`),
+      ...(at.dx ? [wire(at.dx, `${id}_at.dx`)] : []), ...(at.dy ? [wire(at.dy, `${id}_at.dy`)] : []),
+      wire(`${id}_at.point`, `${id}_next.values`),
+      wire(`${id}_at.point`, `${id}_edge.start`), wire(`${id}_next.values`, `${id}_edge.end`),
+    ],
+  };
+}
+
+// A flat-pack open box: base and four walls with finger joints, laid out on one sheet.
+// Dimensions are millimetres. Fingers are cut as long as the sheet is thick.
+const BOX_PANELS = [
+  panel("base", ["length.value", "width.value"], { bottom: 1, right: 1, top: 1, left: 1 }),
+  panel("front", ["length.value", "height.value"], { bottom: -1, right: 1, top: 0, left: 1 }, { dy: "front_dy.result" }),
+  panel("back", ["length.value", "height.value"], { bottom: -1, right: 1, top: 0, left: 1 }, { dy: "back_dy.result" }),
+  panel("side_a", ["width.value", "height.value"], { bottom: -1, right: -1, top: 0, left: -1 }, { dx: "side_a_dx.result" }),
+  panel("side_b", ["width.value", "height.value"], { bottom: -1, right: -1, top: 0, left: -1 }, { dx: "side_b_dx.result" }),
+];
+EXAMPLES.flat_pack_box = {
+  nodes: [
+    { id: "length", component: "number", inputs: { value: 60 } },
+    { id: "width", component: "number", inputs: { value: 40 } },
+    { id: "height", component: "number", inputs: { value: 25 } },
+    { id: "thickness", component: "number", inputs: { value: 3 } },
+    { id: "finger", component: "number", inputs: { value: 8 } },
+    { id: "gap", component: "multiply", inputs: { b: 3 } },
+    { id: "front_up", component: "add" },
+    { id: "front_dy", component: "negate" },
+    { id: "back_dy", component: "add" },
+    { id: "side_a_dx", component: "add" },
+    { id: "side_step", component: "add" },
+    { id: "side_b_dx", component: "add" },
+    ...BOX_PANELS.flatMap((p) => p.nodes),
+  ],
+  wires: [
+    { from: "thickness.value", to: "gap.a" },
+    { from: "height.value", to: "front_up.a" }, { from: "gap.result", to: "front_up.b" },
+    { from: "front_up.result", to: "front_dy.a" },
+    { from: "width.value", to: "back_dy.a" }, { from: "gap.result", to: "back_dy.b" },
+    { from: "length.value", to: "side_a_dx.a" }, { from: "gap.result", to: "side_a_dx.b" },
+    { from: "width.value", to: "side_step.a" }, { from: "gap.result", to: "side_step.b" },
+    { from: "side_a_dx.result", to: "side_b_dx.a" }, { from: "side_step.result", to: "side_b_dx.b" },
+    ...BOX_PANELS.flatMap((p) => p.wires),
+  ],
+};
+
 // Examples that are flat, so the page opens them looking straight down.
-export const FLAT = ["sign_plate"];
+export const FLAT = ["sign_plate", "flat_pack_box"];

@@ -92,7 +92,7 @@ sh web/build.sh
 python -m http.server -d web 8000   # then open http://localhost:8000
 ```
 
-Pick an example (a fan of ribs, stairs, an attractor-driven facade, a spiral stair, and a laser-cut name plate) and drag its sliders (every `number` node is one). Search for a component to add it, then connect it with the dropdowns on its card: each input can be a typed value or wired to another node's output. Each node shows its own result, and a "show" tick draws its points and lines. Drag the view to rotate it. Errors appear as a banner on the picture, which keeps the last good result. The "Download SVG" button writes the visible lines as a cut file in millimetres (joined into closed paths), so the name plate can go straight to a laser cutter. The graph's JSON is under "advanced".
+Pick an example (a fan of ribs, stairs, an attractor-driven facade, a spiral stair, a laser-cut name plate, and a flat-pack box with finger joints) and drag its sliders (every `number` node is one). Search for a component to add it, then connect it with the dropdowns on its card: each input can be a typed value or wired to another node's output. Each node shows its own result, and a "show" tick draws its points and lines. Drag the view to rotate it. Errors appear as a banner on the picture, which keeps the last good result. The "Download SVG" button writes the visible lines as a cut file in millimetres (joined into closed paths), so the name plate can go straight to a laser cutter. The graph's JSON is under "advanced".
 
 ## Built to be cheap for agents
 

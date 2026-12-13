@@ -48,6 +48,24 @@ check("stair: 7 steps give 7 treads", lines("spiral_stair", { steps: 7 }) === 7)
   check("svg is 80 x 30 mm", svg.includes('width="80mm"') && svg.includes('height="30mm"'));
 }
 
+// flat-pack box: five closed outlines that do not overlap on the sheet
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.flat_pack_box, show: "all" });
+  check("flat pack box runs", r.ok);
+  const ids = ["base", "front", "back", "side_a", "side_b"];
+  const boxes = ids.map((id) => {
+    const pts = collect({ [`${id}_at`]: r.data.outputs[`${id}_at`] }).points.map((q) => q.p);
+    return { x0: Math.min(...pts.map((q) => q[0])), x1: Math.max(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), y1: Math.max(...pts.map((q) => q[1])) };
+  });
+  const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  let clash = 0;
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlap(boxes[i], boxes[j])) clash++;
+  check("box panels do not overlap on the sheet", clash === 0);
+  const svg = toSvg(collect(Object.fromEntries(ids.map((id) => [`${id}_edge`, r.data.outputs[`${id}_edge`]]))).lines);
+  check("box svg has five closed paths", (svg.match(/Z/g) || []).length === 5);
+  check("base is 60 x 40 plus fingers (66 x 46)", boxes[0].x1 - boxes[0].x0 === 66 && boxes[0].y1 - boxes[0].y0 === 46);
+}
+
 // the attractor really changes heights: the panel nearest it is the tallest
 const ribs = (ax) => {
   const g = structuredClone(EXAMPLES.attractor_facade);

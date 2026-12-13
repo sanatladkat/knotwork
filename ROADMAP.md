@@ -42,3 +42,5 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 ## Open questions
 - **Geometry.** A full B-rep kernel (NURBS, booleans, fillets) is a very large project. Options are to stay with points, lines, polylines and meshes, to bind an existing kernel, or to wait for a Rust one to mature.
 - **Compatibility.** Importing graphs from other visual programming tools is not planned until the engine is stable.
+
+- Done: `finger_rectangle` (finger-jointed panels for boxes cut from sheet). Still open: text and engraving (needs font outlines), slots and hinges, nesting several parts onto a sheet.
