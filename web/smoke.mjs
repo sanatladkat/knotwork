@@ -1,6 +1,6 @@
 // Run with: node web/smoke.mjs   (after building the wasm file into web/)
 import { readFileSync } from "node:fs";
-import { load, collect } from "./engine.js";
+import { load, collect, toSvg } from "./engine.js";
 import { EXAMPLES } from "./examples.js";
 
 const k = await load(readFileSync(new URL("./knotwork.wasm", import.meta.url)));
@@ -36,6 +36,17 @@ check("facade: 14 x 7 panels give 98 ribs", lines("attractor_facade") === 98);
 check("facade: 5 x 4 panels give 20 ribs", lines("attractor_facade", { columns: 5, rows: 4 }) === 20);
 check("stair: 20 steps give 20 treads", lines("spiral_stair") === 20);
 check("stair: 7 steps give 7 treads", lines("spiral_stair", { steps: 7 }) === 7);
+
+// laser-cut plate: three closed outlines (plate, two holes), 80 x 30 mm
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.sign_plate, show: "all" });
+  check("sign plate runs", r.ok);
+  const sink = (ids) => Object.fromEntries(Object.entries(r.data.outputs).filter(([id]) => ids.includes(id)));
+  const cut = collect(sink(["plate_edge", "hole_a_edge", "hole_b_edge"]));
+  const svg = toSvg(cut.lines);
+  check("svg has three closed paths", (svg.match(/Z/g) || []).length === 3);
+  check("svg is 80 x 30 mm", svg.includes('width="80mm"') && svg.includes('height="30mm"'));
+}
 
 // the attractor really changes heights: the panel nearest it is the tallest
 const ribs = (ax) => {

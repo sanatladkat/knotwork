@@ -54,3 +54,29 @@ export function collect(outputs) {
   }
   return { points, lines };
 }
+
+// Turns line segments into a cut file: segments that meet end to start are joined into one path
+// (closed when the last point returns to the first), units are millimetres, and Y points up
+// the way a drawing does. Only the X-Y plane is written.
+export function toSvg(lines) {
+  const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+  const paths = [];
+  for (const { a, b } of lines) {
+    const last = paths[paths.length - 1];
+    if (last && same(last[last.length - 1], a)) last.push(b);
+    else paths.push([a, b]);
+  }
+  const all = paths.flat();
+  if (!all.length) return null;
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const f = (n) => String(Math.round(n * 1000) / 1000);
+  const d = paths.map((p) => {
+    const closed = p.length > 2 && same(p[0], p[p.length - 1]);
+    const pts = closed ? p.slice(0, -1) : p;
+    return "M" + pts.map((q) => `${f(q[0] - x0)} ${f(y1 - q[1])}`).join("L") + (closed ? "Z" : "");
+  });
+  const w = f(x1 - x0), h = f(y1 - y0);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">\n` +
+    `<path fill="none" stroke="#ff0000" stroke-width="0.1" d="${d.join(" ")}"/>\n</svg>\n`;
+}
