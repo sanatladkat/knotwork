@@ -30,8 +30,9 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 - [~] Benchmark (tasks, scorer and protocol are in `bench/`; no results yet): given a task description, how often does an agent pick the correct components using the catalog, compared with free-text generation? Publish the method and the numbers, including bad ones.
 
 ## Stage 5: reach
-- [ ] WASM build
-- [ ] Minimal browser viewer
+- [x] WASM build
+- [x] Minimal browser viewer (`web/`: sliders, component search, rotatable view of points and lines)
+- [ ] Publish the demo as a web page
 - [ ] glTF export
 
 ## Open questions

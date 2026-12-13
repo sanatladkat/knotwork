@@ -2,7 +2,7 @@
 
 A small node-graph engine for visual programming, written in Rust and built so that **choosing the right component is not a guess**. It borrows the model of nodes, wires and data trees that Grasshopper made familiar, but it is standalone: it does not use, load or require Rhino or Grasshopper.
 
-> Status: early prototype (stage 3 of 5, in progress). It runs graphs of 40 components (math, lists, logic, points and lines) from a JSON file. Lists work on any type. There is an MCP server for agents, but no full geometry kernel and no viewer yet. The aim is a general-purpose engine; the catalog is the rule it grows by. See [ROADMAP.md](ROADMAP.md).
+> Status: early prototype (stage 3 of 5, in progress). It runs graphs of 40 components (math, lists, logic, points and lines) from a JSON file. Lists work on any type. There is an MCP server for agents, a small browser demo, but no full geometry kernel yet. The aim is a general-purpose engine; the catalog is the rule it grows by. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
@@ -58,6 +58,18 @@ cargo build --release -p knotwork-mcp
 
 Tools: `search_components`, `describe_component`, `list_components`, `validate_graph`, `run_graph`.
 
+## Browser demo
+
+The engine compiles to WebAssembly and the page runs the same tools an agent uses.
+
+```
+rustup target add wasm32-unknown-unknown
+sh web/build.sh
+python -m http.server -d web 8000   # then open http://localhost:8000
+```
+
+Pick an example, drag the sliders (every `number` node is one), search for components, or edit the graph. Drag the view to rotate it. It draws points and lines.
+
 ## Layout
 
 | Crate | What it holds |
@@ -65,6 +77,8 @@ Tools: `search_components`, `describe_component`, `list_components`, `validate_g
 | `knotwork-core` | values, data trees, the component trait, the searchable catalog, the graph format and the evaluator |
 | `knotwork-components` | the standard components and the tests that keep them honest |
 | `knotwork-mcp` | an MCP server (stdio): agents search the catalog, then validate and run graphs |
+| `knotwork-wasm` | the engine and agent tools as WebAssembly, used by the page in `web/` |
+| `knotwork-bench` | scores agent-written graphs against hand-checked answers (see `bench/`) |
 | `knotwork-cli` | the `knotwork` command line, with `--json` output for scripts and agents |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how list matching and data trees work.

@@ -1,0 +1,14 @@
+[package]
+name = "knotwork-wasm"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+description = "The knotwork engine and agent tools compiled to WebAssembly, for the browser demo"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+knotwork-core.workspace = true
+knotwork-components.workspace = true
+knotwork-mcp = { path = "../knotwork-mcp" }
