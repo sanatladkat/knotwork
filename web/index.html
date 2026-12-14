@@ -38,7 +38,9 @@
   .eye { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--mute); }
   main { position:relative; min-height:300px; } canvas { width:100%; height:100%; display:block; cursor:grab; } canvas:active { cursor:grabbing; }
   #banner { position:absolute; left:12px; right:12px; top:12px; background:var(--errbg); color:var(--err); border:1px solid #f1b8b3; border-radius:8px; padding:8px 12px; font-size:13px; display:none; }
-  #dl { position:absolute; right:14px; top:12px; }
+  #tools { position:absolute; right:14px; top:12px; display:flex; gap:8px; align-items:center; }
+  #toolmsg { font-size:12px; color:var(--mute); }
+  .warn { color:#9a5b00; margin-top:3px; }
   #hud { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--mute); pointer-events:none; }
   #count { position:absolute; right:14px; bottom:10px; font-size:12px; color:var(--mute); pointer-events:none; }
   #empty { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; color:var(--mute); padding:40px; pointer-events:none; }
@@ -76,7 +78,7 @@
   <canvas id="view"></canvas>
   <div id="banner"></div>
   <div id="empty"><div>Nothing to draw yet.<br>Switch on <b>show</b> on a node that makes points or lines.</div></div>
-  <button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button>
+  <div id="tools"><span id="toolmsg"></span><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
   <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
 </main>
 <script type="module">
@@ -146,12 +148,16 @@ function run() {
   geometry = collect(shown);
   $("count").textContent = `${geometry.points.length} points, ${geometry.lines.length} lines` + (r.data.truncated ? " (long lists cut)" : "");
   $("empty").style.display = geometry.points.length + geometry.lines.length === 0 ? "flex" : "none";
+  const warns = mismatches(r.data.outputs);
   for (const [id, ports] of Object.entries(r.data.outputs)) {
     if (!readouts[id]) continue;
     readouts[id].textContent = Object.entries(ports).map(([port, branches]) => {
+      const paths = Object.keys(branches);
       const items = Object.values(branches).flat();
-      return `${port}: ${items.length} item${items.length === 1 ? "" : "s"}` + (items.length ? " → " + items.slice(0, 4).map(summarise).join(", ") + (items.length > 4 ? ", …" : "") : "");
+      const shape = paths.length > 1 ? ` in ${paths.length} branches (${paths.slice(0, 4).map((p) => `{${p}}:${branches[p].length}`).join(" ")}${paths.length > 4 ? " …" : ""})` : "";
+      return `${port}: ${items.length} item${items.length === 1 ? "" : "s"}${shape}` + (items.length ? " → " + items.slice(0, 4).map(summarise).join(", ") + (items.length > 4 ? ", …" : "") : "");
     }).join("  |  ");
+    for (const w of warns[id] || []) readouts[id].append(el("div", { className: "warn", textContent: "⚠ " + w }));
   }
   draw();
 }
@@ -163,6 +169,54 @@ $("dl").onclick = () => {
   a.click(); URL.revokeObjectURL(a.href);
 };
 
+
+
+// Lists of different lengths are matched item by item and the shorter one repeats its last item.
+// That is legal, so it is never an error, but it is the most common way to get a surprising result.
+const modeCache = {};
+const isItemMode = (component) => (modeCache[component] ??= k.tool("describe_component", { id: component }).data?.mode === "item");
+function mismatches(outputs) {
+  const found = {};
+  const count = (ref) => {
+    const [node, port] = ref.split(".");
+    const branches = outputs[node]?.[port];
+    return branches ? Object.values(branches).reduce((n, b) => Math.max(n, b.length), 0) : null;
+  };
+  for (const n of graph.nodes) {
+    if (!isItemMode(n.component)) continue;
+    const sizes = graph.wires.filter((w) => w.to.split(".")[0] === n.id).map((w) => ({ port: w.to.split(".")[1], size: count(w.from) })).filter((x) => x.size > 1);
+    const longest = Math.max(0, ...sizes.map((x) => x.size));
+    const short = sizes.filter((x) => x.size < longest);
+    if (short.length) found[n.id] = [`${short.map((x) => `'${x.port}' has ${x.size}`).join(", ")} but the longest input has ${longest}: the last item repeats to fill the gap.`];
+  }
+  return found;
+}
+
+// ---------- share by link ----------
+const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+const unb64 = (t) => Uint8Array.from(atob(t.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+async function encodeGraph(g) { return b64(await pipe(new TextEncoder().encode(JSON.stringify(g)), new CompressionStream("deflate-raw"))); }
+async function decodeGraph(t) { return JSON.parse(new TextDecoder().decode(await pipe(unb64(t), new DecompressionStream("deflate-raw")))); }
+const toolSay = (t) => { $("toolmsg").textContent = t; setTimeout(() => { if ($("toolmsg").textContent === t) $("toolmsg").textContent = ""; }, 3500); };
+$("share").onclick = async () => {
+  const flat = Math.abs(view.pitch - Math.PI / 2) < 0.01 ? "&top=1" : "";
+  const url = `${location.origin}${location.pathname}#g=${await encodeGraph(graph)}${flat}`;
+  history.replaceState(null, "", url);
+  try { await navigator.clipboard.writeText(url); toolSay(`Link copied (${url.length} characters).`); } catch { toolSay("Copy the link from the address bar."); }
+};
+let sharedFailed = false;
+async function openShared() {
+  const m = location.hash.match(/^#g=([A-Za-z0-9_-]+)(&top=1)?$/);
+  if (!m) return false;
+  try {
+    const g = await decodeGraph(m[1]);
+    if (!Array.isArray(g.nodes)) throw new Error("no nodes");
+    g.wires ??= [];
+    if (m[2]) Object.assign(view, { yaw: 0, pitch: Math.PI / 2 });
+    setGraph(g); return true;
+  } catch { sharedFailed = true; return false; }
+}
 
 // ---------- describe it ----------
 let lastError = "";
@@ -314,7 +368,7 @@ $("q").oninput = () => {
   if (!ul.children.length) ul.append(el("li", { textContent: "No match. Try different words.", style: "cursor:default" }));
 };
 
-setGraph(structuredClone(EXAMPLES.fan));
+if (!(await openShared())) { setGraph(structuredClone(EXAMPLES.fan)); if (sharedFailed) showError("That link could not be opened. It may be cut off, so the first example is shown instead."); }
 </script>
 </body>
 </html>
