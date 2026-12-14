@@ -193,6 +193,7 @@ function panel(id, size, modes, at = {}) {
     nodes: [
       { id, component: "finger_rectangle", inputs: modes },
       { id: `${id}_at`, component: "move_point" },
+      { id: `${id}_cut`, component: "offset_polygon" },
       { id: `${id}_next`, component: "shift" },
       { id: `${id}_edge`, component: "line" },
     ],
@@ -201,13 +202,15 @@ function panel(id, size, modes, at = {}) {
       wire("finger.value", `${id}.finger`), wire("thickness.value", `${id}.depth`),
       wire(`${id}.points`, `${id}_at.point`),
       ...(at.dx ? [wire(at.dx, `${id}_at.dx`)] : []), ...(at.dy ? [wire(at.dy, `${id}_at.dy`)] : []),
-      wire(`${id}_at.point`, `${id}_next.values`),
-      wire(`${id}_at.point`, `${id}_edge.start`), wire(`${id}_next.values`, `${id}_edge.end`),
+      // the cutter removes a strip kerf wide, so the cut line sits half a kerf outside the part
+      wire(`${id}_at.point`, `${id}_cut.points`), wire("kerf_half.result", `${id}_cut.distance`),
+      wire(`${id}_cut.points`, `${id}_next.values`),
+      wire(`${id}_cut.points`, `${id}_edge.start`), wire(`${id}_next.values`, `${id}_edge.end`),
     ],
   };
 }
 
-// A flat-pack open box: base and four walls with finger joints, laid out on one sheet.
+// A flat-pack box: base, four walls with finger joints and a plain lid, laid out on one sheet.
 // Dimensions are millimetres. Fingers are cut as long as the sheet is thick.
 const BOX_PANELS = [
   panel("base", ["length.value", "width.value"], { bottom: 1, right: 1, top: 1, left: 1 }),
@@ -215,6 +218,7 @@ const BOX_PANELS = [
   panel("back", ["length.value", "height.value"], { bottom: -1, right: 1, top: 0, left: 1 }, { dy: "back_dy.result" }),
   panel("side_a", ["width.value", "height.value"], { bottom: -1, right: -1, top: 0, left: -1 }, { dx: "side_a_dx.result" }),
   panel("side_b", ["width.value", "height.value"], { bottom: -1, right: -1, top: 0, left: -1 }, { dx: "side_b_dx.result" }),
+  panel("lid", ["length.value", "width.value"], { bottom: 0, right: 0, top: 0, left: 0 }, { dx: "side_a_dx.result", dy: "lid_dy.result" }),
 ];
 EXAMPLES.flat_pack_box = {
   nodes: [
@@ -223,6 +227,10 @@ EXAMPLES.flat_pack_box = {
     { id: "height", component: "number", inputs: { value: 25 } },
     { id: "thickness", component: "number", inputs: { value: 3 } },
     { id: "finger", component: "number", inputs: { value: 8 } },
+    { id: "kerf", component: "number", inputs: { value: 0.1 } },
+    { id: "kerf_half", component: "multiply", inputs: { b: 0.5 } },
+    { id: "lid_up", component: "add" },
+    { id: "lid_dy", component: "negate" },
     { id: "gap", component: "multiply", inputs: { b: 3 } },
     { id: "front_up", component: "add" },
     { id: "front_dy", component: "negate" },
@@ -234,6 +242,9 @@ EXAMPLES.flat_pack_box = {
   ],
   wires: [
     { from: "thickness.value", to: "gap.a" },
+    { from: "kerf.value", to: "kerf_half.a" },
+    { from: "width.value", to: "lid_up.a" }, { from: "gap.result", to: "lid_up.b" },
+    { from: "lid_up.result", to: "lid_dy.a" },
     { from: "height.value", to: "front_up.a" }, { from: "gap.result", to: "front_up.b" },
     { from: "front_up.result", to: "front_dy.a" },
     { from: "width.value", to: "back_dy.a" }, { from: "gap.result", to: "back_dy.b" },

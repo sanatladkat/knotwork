@@ -48,22 +48,32 @@ check("stair: 7 steps give 7 treads", lines("spiral_stair", { steps: 7 }) === 7)
   check("svg is 80 x 30 mm", svg.includes('width="80mm"') && svg.includes('height="30mm"'));
 }
 
-// flat-pack box: five closed outlines that do not overlap on the sheet
+// flat-pack box: six closed outlines that do not overlap on the sheet; kerf widens each cut
 {
-  const r = k.tool("run_graph", { graph: EXAMPLES.flat_pack_box, show: "all" });
+  const ids = ["base", "front", "back", "side_a", "side_b", "lid"];
+  const sheet = (kerf) => {
+    const g = structuredClone(EXAMPLES.flat_pack_box);
+    g.nodes.find((n) => n.id === "kerf").inputs.value = kerf;
+    const r = k.tool("run_graph", { graph: g, show: "all" });
+    const boxes = ids.map((id) => {
+      const pts = collect({ [`${id}_cut`]: r.data.outputs[`${id}_cut`] }).points.map((q) => q.p);
+      return { x0: Math.min(...pts.map((q) => q[0])), x1: Math.max(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), y1: Math.max(...pts.map((q) => q[1])) };
+    });
+    return { r, boxes };
+  };
+  const { r, boxes } = sheet(0);
   check("flat pack box runs", r.ok);
-  const ids = ["base", "front", "back", "side_a", "side_b"];
-  const boxes = ids.map((id) => {
-    const pts = collect({ [`${id}_at`]: r.data.outputs[`${id}_at`] }).points.map((q) => q.p);
-    return { x0: Math.min(...pts.map((q) => q[0])), x1: Math.max(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), y1: Math.max(...pts.map((q) => q[1])) };
-  });
   const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   let clash = 0;
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlap(boxes[i], boxes[j])) clash++;
   check("box panels do not overlap on the sheet", clash === 0);
   const svg = toSvg(collect(Object.fromEntries(ids.map((id) => [`${id}_edge`, r.data.outputs[`${id}_edge`]]))).lines);
-  check("box svg has five closed paths", (svg.match(/Z/g) || []).length === 5);
+  check("box svg has six closed paths", (svg.match(/Z/g) || []).length === 6);
   check("base is 60 x 40 plus fingers (66 x 46)", boxes[0].x1 - boxes[0].x0 === 66 && boxes[0].y1 - boxes[0].y0 === 46);
+  check("lid is a plain 60 x 40 rectangle", boxes[5].x1 - boxes[5].x0 === 60 && boxes[5].y1 - boxes[5].y0 === 40);
+  const k2 = sheet(0.2).boxes;
+  const near = (a, b) => Math.abs(a - b) < 1e-6;
+  check("kerf 0.2 grows every cut by 0.1 on each side", near(k2[0].x1 - k2[0].x0, 66.2) && near(k2[5].y1 - k2[5].y0, 40.2));
 }
 
 // the attractor really changes heights: the panel nearest it is the tallest
