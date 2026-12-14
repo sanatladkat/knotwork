@@ -60,6 +60,13 @@
     <ul id="hits"></ul>
   </div>
   <div><h2>Nodes</h2><div id="nodes"></div></div>
+  <div><h2>Describe it</h2>
+    <p class="note">Say what you want. Copy the prompt into any AI assistant, then paste its answer back. The engine checks the answer and tells you exactly what is wrong.</p>
+    <textarea id="ask" rows="3" spellcheck="false" placeholder="e.g. a sunflower spiral of 200 points, with a slider for the count"></textarea>
+    <p class="note"><button id="askCopy">1. Copy prompt</button></p>
+    <textarea id="reply" rows="3" spellcheck="false" placeholder="2. Paste the assistant's answer here"></textarea>
+    <p class="note"><button id="replyLoad">3. Load it</button> <button id="fixCopy" style="display:none">Copy fix request</button> <span id="askMsg"></span></p>
+  </div>
   <details><summary>Graph as JSON (advanced)</summary>
     <textarea id="graph" spellcheck="false"></textarea>
     <p class="note">Edit, then click outside the box to apply. <button id="copy">Copy</button></p>
@@ -75,6 +82,7 @@
 <script type="module">
 import { load, collect, toSvg } from "./engine.js";
 import { EXAMPLES, FLAT } from "./examples.js";
+import { buildPrompt, extractGraph, fixRequest } from "./describe.js";
 
 const $ = (id) => document.getElementById(id);
 const k = await load("./knotwork.wasm");
@@ -154,6 +162,28 @@ $("dl").onclick = () => {
   const a = el("a", { href: URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), download: "knotwork-cut.svg" });
   a.click(); URL.revokeObjectURL(a.href);
 };
+
+
+// ---------- describe it ----------
+let lastError = "";
+const say = (t, bad) => { $("askMsg").textContent = t; $("askMsg").style.color = bad ? "var(--bad, #b3261e)" : "var(--mute)"; };
+const copy = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+$("askCopy").onclick = async () => {
+  if (!$("ask").value.trim()) { say("Write what you want first.", true); return; }
+  const ok = await copy(buildPrompt(k, $("ask").value));
+  say(ok ? "Prompt copied. Paste it into your assistant." : "Could not copy. Allow clipboard access and try again.", !ok);
+};
+$("replyLoad").onclick = () => {
+  $("fixCopy").style.display = "none";
+  let g;
+  try { g = extractGraph($("reply").value); } catch (e) { lastError = e.message; say(e.message, true); $("fixCopy").style.display = ""; return; }
+  g.wires ??= [];
+  const v = k.tool("run_graph", { graph: g, show: "all" });
+  if (!v.ok) { lastError = v.data.error; say("It did not run: " + v.data.error, true); $("fixCopy").style.display = ""; return; }
+  Object.assign(view, { yaw: 0, pitch: Math.PI / 2 });
+  setGraph(g); say("Loaded. Drag the sliders.");
+};
+$("fixCopy").onclick = async () => say((await copy(fixRequest(lastError))) ? "Fix request copied. Paste it back to the assistant." : "Could not copy.", false);
 
 // ---------- drawing ----------
 function bounds() {
