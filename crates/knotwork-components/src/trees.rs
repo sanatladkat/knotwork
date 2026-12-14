@@ -1,0 +1,114 @@
+//! Components that change the shape of a tree: how items are grouped into branches.
+//! A branch is one list; downstream components run once per branch.
+
+use crate::{add_tree, num, spec, whole};
+use knotwork_core::{Catalog, Path, PortSpec, Tree, Value, ValueType::Any, ValueType::Number};
+
+fn child(path: &Path, i: usize) -> Path {
+    let mut p = path.0.clone();
+    p.push(i);
+    Path(p)
+}
+
+pub fn register(c: &mut Catalog) {
+    add_tree(
+        c,
+        spec(
+            "graft",
+            "Graft",
+            "trees",
+            "Puts every item into a branch of its own: a branch {0} holding 3 items becomes branches {0;0}, {0;1} and {0;2} with one item each. Use it when a later component should treat each item separately instead of as part of a list.",
+            &[
+                "one branch per item",
+                "separate each item",
+                "make branches",
+                "tree from list",
+                "split into branches",
+                "each item alone",
+            ],
+            vec![PortSpec::new("values", Any, "The items to separate")],
+            vec![PortSpec::new(
+                "values",
+                Any,
+                "The same items, one branch each",
+            )],
+        ),
+        |inputs| {
+            let mut out = Tree::new();
+            for (path, items) in inputs[0].branches() {
+                for (i, item) in items.iter().enumerate() {
+                    out.extend(&child(path, i), [item.clone()]);
+                }
+            }
+            Ok(vec![out])
+        },
+    );
+
+    add_tree(
+        c,
+        spec(
+            "flatten",
+            "Flatten",
+            "trees",
+            "Puts every item of every branch into one single branch {0}, keeping the order of the branches. The opposite of graft. Careful: it throws away the grouping, so a later step cannot tell which items belonged together.",
+            &[
+                "merge branches",
+                "one list",
+                "remove tree structure",
+                "flat list",
+                "collapse tree",
+                "ungroup",
+            ],
+            vec![PortSpec::new("values", Any, "The tree to flatten")],
+            vec![PortSpec::new("values", Any, "All items in one branch")],
+        ),
+        |inputs| {
+            let mut out = Tree::new();
+            let all: Vec<Value> = inputs[0].branches().values().flatten().cloned().collect();
+            out.extend(&Path::root(), all);
+            Ok(vec![out])
+        },
+    );
+
+    add_tree(
+        c,
+        spec(
+            "partition",
+            "Partition",
+            "trees",
+            "Cuts each list into pieces of a set size, one branch per piece: 5 items with size 2 give branches of 2, 2 and 1 items. The last piece is shorter when the items do not divide evenly. Use it for pairs, triples or rows of a grid.",
+            &[
+                "chunk",
+                "group items",
+                "pairs",
+                "split list into groups",
+                "rows",
+                "batch",
+                "partition list",
+            ],
+            vec![
+                PortSpec::new("values", Any, "The items to cut"),
+                PortSpec::new("size", Number, "Items per piece (whole number, 1 or more)")
+                    .with_default(Value::Number(2.0)),
+            ],
+            vec![PortSpec::new("values", Any, "The pieces, one branch each")],
+        ),
+        |inputs| {
+            let size_items: Vec<&Value> = inputs[1].branches().values().flatten().collect();
+            if size_items.len() != 1 {
+                return Err(format!("size takes one number, got {}", size_items.len()).into());
+            }
+            let size = whole(num(size_items[0])?, "size")?;
+            if size < 1 {
+                return Err("size must be 1 or more".into());
+            }
+            let mut out = Tree::new();
+            for (path, items) in inputs[0].branches() {
+                for (i, piece) in items.chunks(size as usize).enumerate() {
+                    out.extend(&child(path, i), piece.iter().cloned());
+                }
+            }
+            Ok(vec![out])
+        },
+    );
+}

@@ -87,11 +87,19 @@ const near = ribs(0), far = ribs(13);
 check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] > far[0]);
 
 
+// trees: partition makes branches, and a later component runs once per branch
+{
+  const g = { nodes: [{ id: "p", component: "partition", inputs: { values: [1, 2, 3, 4, 5], size: 2 } }, { id: "s", component: "sum" }], wires: [{ from: "p.values", to: "s.values" }] };
+  const r = k.tool("run_graph", { graph: g, show: "all" });
+  check("partition makes three branches", r.ok && Object.keys(r.data.outputs.p.values).length === 3);
+  check("sum runs once per branch (3, 7, 5)", r.ok && JSON.stringify(Object.values(r.data.outputs.s.total).flat()) === "[3,7,5]");
+}
+
 // the describe-it helpers
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
   const p = buildPrompt(k, "a ring of 12 points");
-  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 61);
+  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 64);
   check("prompt stays small enough to paste (under 24k characters)", p.length < 24000);
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");

@@ -10,6 +10,7 @@ mod logic;
 mod math;
 mod polygons;
 mod sets;
+mod trees;
 mod vectors;
 
 use knotwork_core::{
@@ -29,6 +30,7 @@ pub fn standard_catalog() -> Catalog {
         vectors::register,
         polygons::register,
         fabrication::register,
+        trees::register,
     ] {
         add(&mut c);
     }
@@ -54,6 +56,7 @@ pub(crate) fn spec(
         keywords: keywords.iter().map(|k| k.to_string()).collect(),
         inputs,
         outputs,
+        restructures: false,
     }
 }
 
@@ -74,6 +77,20 @@ where
 {
     let id = s.id.clone();
     c.register(BranchFnComponent::new(s, f))
+        .unwrap_or_else(|e| panic!("duplicate standard component {id}: {e}"));
+}
+
+/// Register a component that reads whole trees and builds its own branches.
+pub(crate) fn add_tree<F>(c: &mut Catalog, mut s: ComponentSpec, f: F)
+where
+    F: Fn(&[knotwork_core::Tree]) -> Result<Vec<knotwork_core::Tree>, ComponentError>
+        + Send
+        + Sync
+        + 'static,
+{
+    s.restructures = true;
+    let id = s.id.clone();
+    c.register(knotwork_core::TreeFnComponent::new(s, f))
         .unwrap_or_else(|e| panic!("duplicate standard component {id}: {e}"));
 }
 

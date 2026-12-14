@@ -534,6 +534,20 @@ fn bound_type(spec: &ComponentSpec, inputs: &[Tree]) -> Result<Option<ValueType>
 pub fn apply(comp: &dyn Component, inputs: &[Tree]) -> Result<Vec<Tree>, String> {
     let spec = comp.spec();
     let bound = bound_type(spec, inputs)?;
+    if spec.restructures {
+        let outs = comp
+            .compute_tree(inputs)
+            .map_err(|e| format!("{}: {e}", spec.id))?;
+        if outs.len() != spec.outputs.len() {
+            return Err(format!(
+                "{} returned {} outputs, expected {}",
+                spec.id,
+                outs.len(),
+                spec.outputs.len()
+            ));
+        }
+        return Ok(outs);
+    }
     let mut outs = vec![Tree::new(); spec.outputs.len()];
 
     let mut driver: BTreeSet<Path> = BTreeSet::new();

@@ -14,7 +14,7 @@ pub mod value;
 pub use catalog::{Catalog, SearchHit};
 pub use component::{
     Access, BranchFnComponent, Component, ComponentError, ComponentSpec, ComputeResult,
-    FnComponent, PortSpec,
+    FnComponent, PortSpec, TreeFnComponent,
 };
 pub use eval::{EvalError, Evaluation, apply, evaluate};
 pub use graph::{GraphFile, NodeDef, WireDef};

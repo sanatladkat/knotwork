@@ -154,7 +154,7 @@ function run() {
     readouts[id].textContent = Object.entries(ports).map(([port, branches]) => {
       const paths = Object.keys(branches);
       const items = Object.values(branches).flat();
-      const shape = paths.length > 1 ? ` in ${paths.length} branches (${paths.slice(0, 4).map((p) => `{${p}}:${branches[p].length}`).join(" ")}${paths.length > 4 ? " …" : ""})` : "";
+      const shape = paths.length > 1 ? ` in ${paths.length} branches (${paths.slice(0, 4).map((p) => `${p}:${branches[p].length}`).join(" ")}${paths.length > 4 ? " …" : ""})` : "";
       return `${port}: ${items.length} item${items.length === 1 ? "" : "s"}${shape}` + (items.length ? " → " + items.slice(0, 4).map(summarise).join(", ") + (items.length > 4 ? ", …" : "") : "");
     }).join("  |  ");
     for (const w of warns[id] || []) readouts[id].append(el("div", { className: "warn", textContent: "⚠ " + w }));

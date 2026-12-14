@@ -34,7 +34,7 @@ fn every_component_is_documented() {
     // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
     assert_eq!(
         cat.len(),
-        61,
+        64,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {
@@ -120,7 +120,25 @@ fn run_sample(
         );
     }
     let comp = cat.get(id).unwrap();
-    let out = if s.is_branch() {
+    let out = if s.restructures {
+        // whole-tree components: give each input one branch of three copies of the sample
+        let trees: Vec<knotwork_core::Tree> = s
+            .inputs
+            .iter()
+            .zip(&singles)
+            .map(|(p, v)| {
+                let n = if p.ty == ValueType::Number { 1 } else { 3 };
+                knotwork_core::Tree::from_list(vec![v.clone(); n])
+            })
+            .collect();
+        knotwork_core::apply(comp, &trees)
+            .map(|outs| {
+                outs.iter()
+                    .map(|t| t.branches().values().flatten().cloned().collect())
+                    .collect()
+            })
+            .map_err(knotwork_core::ComponentError::from)
+    } else if s.is_branch() {
         let lists: Vec<Vec<Value>> = s
             .inputs
             .iter()

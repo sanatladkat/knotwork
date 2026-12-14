@@ -1,5 +1,6 @@
 //! Components: the nodes you can place in a graph, and how they describe themselves.
 
+use crate::tree::Tree;
 use crate::value::{Value, ValueType};
 use std::fmt;
 
@@ -67,6 +68,9 @@ pub struct ComponentSpec {
     pub keywords: Vec<String>,
     pub inputs: Vec<PortSpec>,
     pub outputs: Vec<PortSpec>,
+    /// True for components that read whole trees and decide their own output branches
+    /// (graft, flatten, partition). They bypass list matching.
+    pub restructures: bool,
 }
 
 impl ComponentSpec {
@@ -95,7 +99,10 @@ impl ComponentSpec {
 
     /// A one-line plain-language description of how the component treats lists and trees.
     pub fn tree_behavior(&self) -> String {
-        if self.is_branch() {
+        if self.restructures {
+            "Works on the whole tree: reads every branch and builds new branches. The description says how."
+                .to_string()
+        } else if self.is_branch() {
             let lists: Vec<&str> = self
                 .inputs
                 .iter()
@@ -163,6 +170,49 @@ pub trait Component: Send + Sync {
     /// order. List inputs get the whole branch; item inputs get exactly one item.
     fn compute_branch(&self, _args: &[&[Value]]) -> ComputeResult {
         Err("this component works item by item".into())
+    }
+
+    /// Tree mode, used when the spec says it restructures: the whole input trees in, the
+    /// whole output trees out, one per output port.
+    fn compute_tree(&self, _inputs: &[Tree]) -> Result<Vec<Tree>, ComponentError> {
+        Err("this component does not restructure trees".into())
+    }
+}
+
+/// A tree-restructuring component built from a closure.
+pub struct TreeFnComponent<F> {
+    spec: ComponentSpec,
+    f: F,
+}
+
+impl<F> TreeFnComponent<F>
+where
+    F: Fn(&[Tree]) -> Result<Vec<Tree>, ComponentError> + Send + Sync + 'static,
+{
+    pub fn new(spec: ComponentSpec, f: F) -> Self {
+        assert!(
+            spec.restructures,
+            "{} is not marked as restructuring",
+            spec.id
+        );
+        Self { spec, f }
+    }
+}
+
+impl<F> Component for TreeFnComponent<F>
+where
+    F: Fn(&[Tree]) -> Result<Vec<Tree>, ComponentError> + Send + Sync + 'static,
+{
+    fn spec(&self) -> &ComponentSpec {
+        &self.spec
+    }
+
+    fn compute(&self, _args: &[Value]) -> ComputeResult {
+        Err("this component works on whole trees".into())
+    }
+
+    fn compute_tree(&self, inputs: &[Tree]) -> Result<Vec<Tree>, ComponentError> {
+        (self.f)(inputs)
     }
 }
 
