@@ -31,7 +31,17 @@ export async function load(source) {
     return { ok: !r.result.isError, data: r.result.structuredContent };
   }
 
-  return { rpc, tool };
+  // Build the display mesh for a solid recipe. Returns { positions, indices } or { error }.
+  function solidMesh(recipe) {
+    const msg = enc.encode(JSON.stringify(recipe));
+    const ptr = x.alloc(msg.length);
+    new Uint8Array(x.memory.buffer, ptr, msg.length).set(msg);
+    const len = x.solid_mesh(ptr, msg.length);
+    x.dealloc(ptr, msg.length);
+    return JSON.parse(dec.decode(new Uint8Array(x.memory.buffer, x.result_ptr(), len)));
+  }
+
+  return { rpc, tool, solidMesh };
 }
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -42,17 +52,19 @@ const isLine = (v) => v && typeof v === "object" && !Array.isArray(v) && isPoint
 export function collect(outputs) {
   const points = [];
   const lines = [];
+  const solids = [];
   for (const [node, ports] of Object.entries(outputs || {})) {
     for (const [port, branches] of Object.entries(ports)) {
       for (const items of Object.values(branches)) {
         for (const item of items) {
           if (isPoint(item)) points.push({ p: item, from: `${node}.${port}` });
+          else if (item && typeof item === "object" && item.recipe) solids.push({ recipe: item.recipe, from: `${node}.${port}` });
           else if (isLine(item)) lines.push({ a: item.start, b: item.end, from: `${node}.${port}` });
         }
       }
     }
   }
-  return { points, lines };
+  return { points, lines, solids };
 }
 
 // Turns line segments into a cut file: segments that meet end to start are joined into one path

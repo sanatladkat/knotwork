@@ -14,7 +14,7 @@ for (const [name, graph] of Object.entries(EXAMPLES)) {
   const r = k.tool("run_graph", { graph, show: "all" });
   check(`example '${name}' runs`, r.ok);
   const g = collect(r.data.outputs);
-  check(`example '${name}' makes geometry`, g.points.length > 0 && g.lines.length > 0);
+  check(`example '${name}' makes geometry`, (g.points.length > 0 && g.lines.length > 0) || g.solids.length > 0);
 }
 
 const fan = k.tool("run_graph", { graph: EXAMPLES.fan, show: "all" });
@@ -95,11 +95,27 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   check("sum runs once per branch (3, 7, 5)", r.ok && JSON.stringify(Object.values(r.data.outputs.s.total).flat()) === "[3,7,5]");
 }
 
+// solids: the bracket example, volume worked out by hand
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.bracket, show: "all" });
+  check("bracket runs", r.ok);
+  if (r.ok) {
+    const vol = Object.values(r.data.outputs.size.volume)[0][0];
+    const want = 60 * 40 * 6 - Math.PI * 49 * 6 + Math.PI * 25 * 25;
+    check(`bracket volume ${vol.toFixed(2)} matches ${want.toFixed(2)}`, Math.abs(vol - want) < 0.5);
+    const g = collect({ bracket: r.data.outputs.bracket });
+    check("a solid is collected for drawing", g.solids.length === 1);
+    const m = k.solidMesh(g.solids[0].recipe);
+    check("the solid has a display mesh", m.positions && m.indices.length > 100 && m.indices.length % 3 === 0);
+    check("a bad recipe gives an error, not a crash", k.solidMesh({ op: "nope" }).error !== undefined);
+  }
+}
+
 // the describe-it helpers
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
   const p = buildPrompt(k, "a ring of 12 points");
-  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 64);
+  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 73);
   check("prompt stays small enough to paste (under 24k characters)", p.length < 24000);
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");

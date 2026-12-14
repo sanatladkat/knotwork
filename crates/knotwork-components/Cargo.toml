@@ -7,6 +7,9 @@ description = "The standard component set for knotwork-core"
 
 [dependencies]
 i_overlay = "9.3.0"
+brepkit-math = "4.12.9"
+brepkit-operations = "4.12.9"
+brepkit-topology = "4.12.9"
 knotwork-core.workspace = true
 
 [dev-dependencies]

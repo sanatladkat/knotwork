@@ -83,14 +83,16 @@
 </main>
 <script type="module">
 import { load, collect, toSvg } from "./engine.js";
-import { EXAMPLES, FLAT } from "./examples.js";
+import { EXAMPLES, FLAT, SHOWN } from "./examples.js";
 import { buildPrompt, extractGraph, fixRequest } from "./describe.js";
 
 const $ = (id) => document.getElementById(id);
 const k = await load("./knotwork.wasm");
 const canvas = $("view"), ctx = canvas.getContext("2d");
 const view = { yaw: -0.7, pitch: 1.0, zoom: 1 };
-let geometry = { points: [], lines: [] };
+let geometry = { points: [], lines: [], solids: [] };
+const meshCache = new Map();
+function meshOf(recipe) { const key = JSON.stringify(recipe); if (!meshCache.has(key)) { if (meshCache.size > 40) meshCache.clear(); meshCache.set(key, k.solidMesh(recipe)); } return meshCache.get(key); }
 let graph = null;
 let visibility = {};          // node id -> true/false; absent means "show only if nothing uses its output"
 const readouts = {};          // node id -> readout element
@@ -146,8 +148,8 @@ function run() {
   document.querySelectorAll(".card.bad").forEach((c) => c.classList.remove("bad"));
   const shown = Object.fromEntries(Object.entries(r.data.outputs).filter(([id]) => isShown(id)));
   geometry = collect(shown);
-  $("count").textContent = `${geometry.points.length} points, ${geometry.lines.length} lines` + (r.data.truncated ? " (long lists cut)" : "");
-  $("empty").style.display = geometry.points.length + geometry.lines.length === 0 ? "flex" : "none";
+  $("count").textContent = `${geometry.points.length} points, ${geometry.lines.length} lines` + (geometry.solids.length ? `, ${geometry.solids.length} solid${geometry.solids.length === 1 ? "" : "s"}` : "") + (r.data.truncated ? " (long lists cut)" : "");
+  $("empty").style.display = geometry.points.length + geometry.lines.length + geometry.solids.length === 0 ? "flex" : "none";
   const warns = mismatches(r.data.outputs);
   for (const [id, ports] of Object.entries(r.data.outputs)) {
     if (!readouts[id]) continue;
@@ -241,7 +243,8 @@ $("fixCopy").onclick = async () => say((await copy(fixRequest(lastError))) ? "Fi
 
 // ---------- drawing ----------
 function bounds() {
-  const pts = [...geometry.points.map((p) => p.p), ...geometry.lines.flatMap((l) => [l.a, l.b]), [0, 0, 0]];
+  const solidPts = geometry.solids.flatMap((s) => { const m = meshOf(s.recipe); if (!m.positions) return []; const out = []; for (let i = 0; i < m.positions.length; i += 3) out.push([m.positions[i], m.positions[i + 1], m.positions[i + 2]]); return out; });
+  const pts = [...geometry.points.map((p) => p.p), ...geometry.lines.flatMap((l) => [l.a, l.b]), ...solidPts, [0, 0, 0]];
   const lo = [0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i]))), hi = [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])));
   return { c: lo.map((v, i) => (v + hi[i]) / 2), r: Math.max(1e-6, ...lo.map((v, i) => hi[i] - v)) / 2 };
 }
@@ -254,6 +257,28 @@ function draw() {
   const seg = (a, b, color, width) => { const [x1, y1] = P(a), [x2, y2] = P(b); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
   const axis = r * 0.6;
   seg([0, 0, 0], [axis, 0, 0], "#d9534f", 1.5); seg([0, 0, 0], [0, axis, 0], "#3d9970", 1.5); seg([0, 0, 0], [0, 0, axis], "#1d5fd1", 1.5);
+  // solids: depth-sorted triangles, lit from a fixed direction
+  const tris = [];
+  for (const s of geometry.solids) {
+    const m = meshOf(s.recipe); if (!m.positions) continue;
+    for (let i = 0; i < m.indices.length; i += 3) {
+      const v = [0, 1, 2].map((j) => { const q = m.indices[i + j] * 3; return [m.positions[q], m.positions[q + 1], m.positions[q + 2]]; });
+      const e1 = v[1].map((x, d) => x - v[0][d]), e2 = v[2].map((x, d) => x - v[0][d]);
+      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const mid = v[0].map((x, d) => (x + v[1][d] + v[2][d]) / 3);
+      const mx = mid[0] - c[0], my = mid[1] - c[1], mz = mid[2] - c[2];
+      const depth = (mx * sy + my * cy) * cp - mz * sp;   // bigger = farther from the viewer
+      const light = 0.3 + 0.7 * Math.abs(nx * -0.35 + ny * -0.45 + nz * 0.82);
+      tris.push({ v, depth, light });
+    }
+  }
+  tris.sort((a, b) => b.depth - a.depth);
+  for (const t of tris) {
+    const q = t.v.map(P); const g = Math.round(150 + 90 * t.light);
+    ctx.fillStyle = `rgb(${g - 30},${g - 10},${g + 10})`; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(q[2][0], q[2][1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
   const lens = geometry.lines.map((l) => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]));
   const lo = Math.min(...lens), hi = Math.max(...lens);
   const mix = (t) => { const a = [138, 164, 200], b = [232, 89, 12]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
@@ -352,6 +377,8 @@ $("example").onchange = () => {
   const name = $("example").value;
   Object.assign(view, FLAT.includes(name) ? { yaw: 0, pitch: Math.PI / 2 } : { yaw: -0.7, pitch: 1.0 });   // flat parts open as a plan view
   setGraph(structuredClone(EXAMPLES[name]));
+  for (const id of SHOWN[name] || []) visibility[id] = true;
+  renderNodes(); run();
 };
 $("graph").onchange = () => {
   try { const g = JSON.parse($("graph").value); if (!Array.isArray(g.nodes)) throw new Error("it needs a \"nodes\" list"); g.wires ??= []; graph = g; visibility = {}; renderNodes(); buildSliders(); run(); }

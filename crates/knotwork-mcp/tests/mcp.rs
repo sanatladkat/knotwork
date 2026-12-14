@@ -166,7 +166,7 @@ fn describe_and_list() {
     );
 
     let all = tool("list_components", json!({}));
-    assert_eq!(structured(&all)["components"].as_array().unwrap().len(), 64);
+    assert_eq!(structured(&all)["components"].as_array().unwrap().len(), 73);
     let geo = tool("list_components", json!({"category":"Geometry"}));
     assert_eq!(structured(&geo)["components"].as_array().unwrap().len(), 13);
 }

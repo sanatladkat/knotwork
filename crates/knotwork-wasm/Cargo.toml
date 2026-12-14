@@ -12,3 +12,4 @@ crate-type = ["cdylib", "rlib"]
 knotwork-core.workspace = true
 knotwork-components.workspace = true
 knotwork-mcp = { path = "../knotwork-mcp" }
+serde_json.workspace = true

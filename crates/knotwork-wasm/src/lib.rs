@@ -60,3 +60,26 @@ pub extern "C" fn result_ptr() -> *const u8 {
 pub fn handle_str(line: &str) -> Option<String> {
     CATALOG.with(|c| knotwork_mcp::handle_line(c, line))
 }
+
+/// Build the display mesh for a solid recipe (JSON of `Csg`). The reply is
+/// `{"positions": [x,y,z,...], "indices": [...]}` or `{"error": "..."}`.
+///
+/// # Safety
+/// `ptr` must point to `len` readable bytes, for example memory from `alloc`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn solid_mesh(ptr: *const u8, len: usize) -> usize {
+    let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
+    let out = (|| -> Result<serde_json::Value, String> {
+        let j: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        let csg = knotwork_core::Csg::from_json(&j)?;
+        let (positions, indices) =
+            knotwork_components::solid_mesh(&csg).map_err(|e| e.to_string())?;
+        Ok(serde_json::json!({"positions": positions, "indices": indices}))
+    })()
+    .unwrap_or_else(|e| serde_json::json!({"error": e}));
+    REPLY.with(|r| {
+        let mut r = r.borrow_mut();
+        *r = out.to_string().into_bytes();
+        r.len()
+    })
+}

@@ -19,4 +19,4 @@ pub use component::{
 pub use eval::{EvalError, Evaluation, apply, evaluate};
 pub use graph::{GraphFile, NodeDef, WireDef};
 pub use tree::{Path, Tree};
-pub use value::{Point3, Value, ValueType};
+pub use value::{Csg, Point3, Value, ValueType};

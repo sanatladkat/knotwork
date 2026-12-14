@@ -117,6 +117,45 @@ export const EXAMPLES = {
   },
 
   // A laser-cut name plate: rounded rectangle with two mounting holes. Download the cut file as SVG.
+  bracket: {
+    nodes: [
+      { id: "width", component: "number", inputs: { value: 60 } },
+      { id: "depth", component: "number", inputs: { value: 40 } },
+      { id: "thickness", component: "number", inputs: { value: 6 } },
+      { id: "hole_radius", component: "number", inputs: { value: 7 } },
+      { id: "post_radius", component: "number", inputs: { value: 5 } },
+      { id: "post_height", component: "number", inputs: { value: 25 } },
+      { id: "plate", component: "solid_box" },
+      { id: "half_width", component: "divide", inputs: { b: 2 } },
+      { id: "half_depth", component: "divide", inputs: { b: 2 } },
+      { id: "hole", component: "solid_cylinder", inputs: { height: 20 } },
+      { id: "hole_at", component: "vector", inputs: { z: -5 } },
+      { id: "hole_placed", component: "solid_move" },
+      { id: "drilled", component: "solid_difference" },
+      { id: "post", component: "solid_cylinder" },
+      { id: "post_x", component: "divide", inputs: { b: 4 } },
+      { id: "post_at", component: "vector" },
+      { id: "post_placed", component: "solid_move" },
+      { id: "bracket", component: "solid_union" },
+      { id: "size", component: "solid_volume" },
+    ],
+    wires: [
+      { from: "width.value", to: "plate.x" }, { from: "depth.value", to: "plate.y" }, { from: "thickness.value", to: "plate.z" },
+      { from: "width.value", to: "half_width.a" }, { from: "depth.value", to: "half_depth.a" },
+      { from: "half_width.result", to: "hole_at.x" }, { from: "half_depth.result", to: "hole_at.y" },
+      { from: "hole_radius.value", to: "hole.radius" },
+      { from: "hole.solid", to: "hole_placed.solid" }, { from: "hole_at.vector", to: "hole_placed.by" },
+      { from: "plate.solid", to: "drilled.a" }, { from: "hole_placed.solid", to: "drilled.b" },
+      { from: "post_radius.value", to: "post.radius" }, { from: "post_height.value", to: "post.height" },
+      { from: "width.value", to: "post_x.a" },
+      { from: "post_x.result", to: "post_at.x" }, { from: "half_depth.result", to: "post_at.y" },
+      { from: "thickness.value", to: "post_at.z" },
+      { from: "post.solid", to: "post_placed.solid" }, { from: "post_at.vector", to: "post_placed.by" },
+      { from: "drilled.solid", to: "bracket.a" }, { from: "post_placed.solid", to: "bracket.b" },
+      { from: "bracket.solid", to: "size.solid" },
+    ],
+  },
+
   sign_plate: {
     nodes: [
       { id: "width", component: "number", inputs: { value: 80 } },
@@ -257,3 +296,6 @@ EXAMPLES.flat_pack_box = {
 
 // Examples that are flat, so the page opens them looking straight down.
 export const FLAT = ["sign_plate", "flat_pack_box"];
+
+// Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
+export const SHOWN = { bracket: ["bracket"] };

@@ -10,6 +10,8 @@ mod logic;
 mod math;
 mod polygons;
 mod sets;
+mod solids;
+pub use solids::solid_mesh;
 mod trees;
 mod vectors;
 
@@ -31,6 +33,7 @@ pub fn standard_catalog() -> Catalog {
         polygons::register,
         fabrication::register,
         trees::register,
+        solids::register,
     ] {
         add(&mut c);
     }

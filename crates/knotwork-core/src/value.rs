@@ -47,6 +47,8 @@ pub enum ValueType {
     /// A direction and size, not a position. Written `{"vector": [x, y, z]}`.
     Vector,
     Line,
+    /// A 3D solid body, kept as the recipe that builds it.
+    Solid,
     /// Only for ports. A generic port accepts any one concrete type. All generic ports
     /// of a component must end up with the same type in a given graph.
     Any,
@@ -61,6 +63,7 @@ impl ValueType {
             ValueType::Point => "point",
             ValueType::Vector => "vector",
             ValueType::Line => "line",
+            ValueType::Solid => "solid",
             ValueType::Any => "any",
         }
     }
@@ -81,6 +84,110 @@ pub enum Value {
     Point(Point3),
     Vector(Point3),
     Line { start: Point3, end: Point3 },
+    Solid(std::sync::Arc<Csg>),
+}
+
+/// How a solid is built: a basic shape, a move, or a boolean of two solids. The solid
+/// kernel turns a recipe into a real body when something needs to measure or show it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Csg {
+    Box {
+        x: f64,
+        y: f64,
+        z: f64,
+    },
+    Cylinder {
+        radius: f64,
+        height: f64,
+    },
+    Sphere {
+        radius: f64,
+    },
+    Move {
+        solid: std::sync::Arc<Csg>,
+        by: Point3,
+    },
+    Union(std::sync::Arc<Csg>, std::sync::Arc<Csg>),
+    Difference(std::sync::Arc<Csg>, std::sync::Arc<Csg>),
+    Intersection(std::sync::Arc<Csg>, std::sync::Arc<Csg>),
+}
+
+impl Csg {
+    /// The recipe as a JSON tree, so a host can rebuild and draw the solid.
+    pub fn to_json(&self) -> serde_json::Value {
+        use serde_json::json;
+        match self {
+            Csg::Box { x, y, z } => json!({"op": "box", "x": x, "y": y, "z": z}),
+            Csg::Cylinder { radius, height } => {
+                json!({"op": "cylinder", "radius": radius, "height": height})
+            }
+            Csg::Sphere { radius } => json!({"op": "sphere", "radius": radius}),
+            Csg::Move { solid, by } => {
+                json!({"op": "move", "solid": solid.to_json(), "by": by.to_json()})
+            }
+            Csg::Union(a, b) => json!({"op": "union", "a": a.to_json(), "b": b.to_json()}),
+            Csg::Difference(a, b) => {
+                json!({"op": "difference", "a": a.to_json(), "b": b.to_json()})
+            }
+            Csg::Intersection(a, b) => {
+                json!({"op": "intersection", "a": a.to_json(), "b": b.to_json()})
+            }
+        }
+    }
+
+    pub fn from_json(j: &serde_json::Value) -> Result<Csg, String> {
+        use std::sync::Arc;
+        let num = |k: &str| {
+            j.get(k)
+                .and_then(|v| v.as_f64())
+                .ok_or_else(|| format!("solid recipe is missing number '{k}'"))
+        };
+        let sub = |k: &str| {
+            j.get(k)
+                .ok_or_else(|| format!("solid recipe is missing '{k}'"))
+                .and_then(Csg::from_json)
+                .map(Arc::new)
+        };
+        match j.get("op").and_then(|v| v.as_str()) {
+            Some("box") => Ok(Csg::Box {
+                x: num("x")?,
+                y: num("y")?,
+                z: num("z")?,
+            }),
+            Some("cylinder") => Ok(Csg::Cylinder {
+                radius: num("radius")?,
+                height: num("height")?,
+            }),
+            Some("sphere") => Ok(Csg::Sphere {
+                radius: num("radius")?,
+            }),
+            Some("move") => Ok(Csg::Move {
+                solid: sub("solid")?,
+                by: Point3::from_json(j.get("by").ok_or("solid recipe is missing 'by'")?)?,
+            }),
+            Some("union") => Ok(Csg::Union(sub("a")?, sub("b")?)),
+            Some("difference") => Ok(Csg::Difference(sub("a")?, sub("b")?)),
+            Some("intersection") => Ok(Csg::Intersection(sub("a")?, sub("b")?)),
+            other => Err(format!("unknown solid recipe step {other:?}")),
+        }
+    }
+}
+
+impl fmt::Display for Csg {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let n = fmt_number;
+        match self {
+            Csg::Box { x, y, z } => write!(f, "box({}, {}, {})", n(*x), n(*y), n(*z)),
+            Csg::Cylinder { radius, height } => {
+                write!(f, "cylinder({}, {})", n(*radius), n(*height))
+            }
+            Csg::Sphere { radius } => write!(f, "sphere({})", n(*radius)),
+            Csg::Move { solid, by } => write!(f, "move({solid}, {by})"),
+            Csg::Union(a, b) => write!(f, "union({a}, {b})"),
+            Csg::Difference(a, b) => write!(f, "difference({a}, {b})"),
+            Csg::Intersection(a, b) => write!(f, "intersection({a}, {b})"),
+        }
+    }
 }
 
 impl Value {
@@ -92,6 +199,7 @@ impl Value {
             Value::Point(_) => ValueType::Point,
             Value::Vector(_) => ValueType::Vector,
             Value::Line { .. } => ValueType::Line,
+            Value::Solid(_) => ValueType::Solid,
         }
     }
 
@@ -105,6 +213,7 @@ impl Value {
             Value::Line { start, end } => {
                 serde_json::json!({ "start": start.to_json(), "end": end.to_json() })
             }
+            Value::Solid(c) => serde_json::json!({ "solid": c.to_string(), "recipe": c.to_json() }),
         }
     }
 
@@ -162,6 +271,10 @@ impl Value {
                     .map(Value::Vector)
                     .map_err(|e| e.replace("point", "vector"))
             }
+            ValueType::Solid => Err(
+                "a solid cannot be written as a literal; build it with box, cylinder or sphere"
+                    .to_string(),
+            ),
             ValueType::Line => {
                 let start = j.get("start").ok_or("a line needs a 'start' point")?;
                 let end = j.get("end").ok_or("a line needs an 'end' point")?;
@@ -209,6 +322,7 @@ impl fmt::Display for Value {
                 fmt_number(v.z)
             ),
             Value::Line { start, end } => write!(f, "{start} -> {end}"),
+            Value::Solid(c) => write!(f, "solid {c}"),
         }
     }
 }

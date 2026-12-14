@@ -3,6 +3,171 @@
 version = 4
 
 [[package]]
+name = "bitflags"
+version = "2.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+
+[[package]]
+name = "brepkit-algo"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b9bc075446d3756cfe172f4d63c92565608fb8668206fa37f034aa4cec53eddf"
+dependencies = [
+ "brepkit-math",
+ "brepkit-topology",
+ "log",
+ "rayon",
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-blend"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c0c573e09eb53732474ca6a1ed6954c3876a3d15c03a79ba53e2207030da1430"
+dependencies = [
+ "brepkit-math",
+ "brepkit-topology",
+ "log",
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-check"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "976b0e566996b6377b5be9d916a2113d700af839c93ece1e340feee26faaaef4"
+dependencies = [
+ "brepkit-geometry",
+ "brepkit-math",
+ "brepkit-topology",
+ "rayon",
+ "smallvec",
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-geometry"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "74a1a7fbaffc6b2f13f260e662752cbb48fa7286e238ebe90ec87cdb6f426a9f"
+dependencies = [
+ "brepkit-math",
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-heal"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2e1826376a2c8c7e10d0476c1d45260e4097f8302dc23d6eb9842aba0e95520"
+dependencies = [
+ "bitflags",
+ "brepkit-geometry",
+ "brepkit-math",
+ "brepkit-topology",
+ "log",
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-math"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a21de6ef03c8de5ce9b366512d505efa2588b40c16353db93b14e57936888135"
+dependencies = [
+ "log",
+ "rayon",
+ "robust",
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-offset"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b38ed2fae7b25dc29bfd334bc6850ee02fcad5a9c49b4965d3779b424f2bfb9b"
+dependencies = [
+ "brepkit-geometry",
+ "brepkit-math",
+ "brepkit-topology",
+ "log",
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-operations"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "437f3ad4f5d84768fd1b26fea8d1c42c9d3a9ceb46ea880c814f9203befe9a77"
+dependencies = [
+ "brepkit-algo",
+ "brepkit-blend",
+ "brepkit-check",
+ "brepkit-geometry",
+ "brepkit-heal",
+ "brepkit-math",
+ "brepkit-offset",
+ "brepkit-sketch",
+ "brepkit-topology",
+ "log",
+ "rayon",
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-sketch"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9e51c5b8108249370e8ec91c1c2415c6a55676caefb6330e27323bf12dcbee9"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "brepkit-topology"
+version = "4.12.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e124936b5ce970d2d42ee6104188c4e9748dba0efc3e8ab98f28b3f010638f1"
+dependencies = [
+ "brepkit-math",
+ "smallvec",
+ "thiserror",
+]
+
+[[package]]
+name = "crossbeam-deque"
+version = "0.8.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "622f3fc73690be383c7214310406f28a90e6edeadc3cea882f9d71e495b9711a"
+dependencies = [
+ "crossbeam-epoch",
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-epoch"
+version = "0.9.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-utils"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
+
+[[package]]
+name = "either"
+version = "1.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
+
+[[package]]
 name = "i_float"
 version = "5.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -72,6 +237,9 @@ dependencies = [
 name = "knotwork-components"
 version = "0.1.0"
 dependencies = [
+ "brepkit-math",
+ "brepkit-operations",
+ "brepkit-topology",
  "i_overlay",
  "knotwork-core",
  "serde_json",
@@ -101,6 +269,7 @@ dependencies = [
  "knotwork-components",
  "knotwork-core",
  "knotwork-mcp",
+ "serde_json",
 ]
 
 [[package]]
@@ -108,6 +277,12 @@ name = "libm"
 version = "0.2.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
+
+[[package]]
+name = "log"
+version = "0.4.35"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "memchr"
@@ -132,6 +307,32 @@ checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
 ]
+
+[[package]]
+name = "rayon"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d"
+dependencies = [
+ "either",
+ "rayon-core",
+]
+
+[[package]]
+name = "rayon-core"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
+dependencies = [
+ "crossbeam-deque",
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "robust"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4e27ee8bb91ca0adcf0ecb116293afa12d393f9c2b9b9cd54d33e8078fe19839"
 
 [[package]]
 name = "serde"
@@ -177,6 +378,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "smallvec"
+version = "1.16.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+
+[[package]]
 name = "syn"
 version = "3.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -185,6 +392,26 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "thiserror"
+version = "2.0.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
+dependencies = [
+ "thiserror-impl",
+]
+
+[[package]]
+name = "thiserror-impl"
+version = "2.0.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
 ]
 
 [[package]]

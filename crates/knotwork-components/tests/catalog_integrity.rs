@@ -24,6 +24,11 @@ fn sample(ty: ValueType) -> Value {
             start: Point3::new(0.0, 0.0, 0.0),
             end: Point3::new(1.0, 1.0, 1.0),
         },
+        ValueType::Solid => Value::Solid(std::sync::Arc::new(knotwork_core::Csg::Box {
+            x: 2.0,
+            y: 2.0,
+            z: 2.0,
+        })),
         ValueType::Any => panic!("sample() needs a concrete type"),
     }
 }
@@ -34,7 +39,7 @@ fn every_component_is_documented() {
     // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
     assert_eq!(
         cat.len(),
-        64,
+        73,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {
@@ -108,6 +113,24 @@ fn run_sample(
         .map(|p| match (&p.default, p.ty) {
             (Some(d), ty) if ty != ValueType::Any => d.clone(),
             _ => sample(concrete(p)),
+        })
+        .collect();
+    // two identical solids make a degenerate boolean, so shift every later solid input
+    let mut seen_solid = false;
+    let singles: Vec<Value> = singles
+        .into_iter()
+        .map(|v| match v {
+            Value::Solid(c) if seen_solid => {
+                Value::Solid(std::sync::Arc::new(knotwork_core::Csg::Move {
+                    solid: c,
+                    by: Point3::new(0.5, 0.5, 0.5),
+                }))
+            }
+            Value::Solid(c) => {
+                seen_solid = true;
+                Value::Solid(c)
+            }
+            other => other,
         })
         .collect();
     for (a, p) in singles.iter().zip(&s.inputs) {
