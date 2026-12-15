@@ -1,5 +1,9 @@
 # knotwork
 
+**[Try it in your browser](https://sanatladkat.github.io/knotwork/)** (no install, no account)
+
+[![A drilled bracket built from nodes and drawn in the browser](docs/bracket.png)](https://sanatladkat.github.io/knotwork/)
+
 A small node-graph engine for visual programming, written in Rust and built so that **choosing the right component is not a guess**. It borrows the model of nodes, wires and data trees that Grasshopper made familiar, but it is standalone: it does not use, load or require Rhino or Grasshopper.
 
 > Status: early prototype. It runs graphs of 73 components from a JSON file: math (including trigonometry, remap and clamp), lists and logic that work on any type, trees (graft, flatten, partition), vectors (add, scale, dot, cross, normalise, move a point along one), solid bodies (box, cylinder, sphere, move, union, difference, intersection, volume, bounds; the solid kernel is the `brepkit` crate), and geometry otherwise limited to points, lines and flat polygons (grids, circles, rotate, scale, divide, measure, offset a polygon, finger-jointed panels for sheet-cut boxes). There is an MCP server for agents, a browser demo, and a benchmark with a first result (see `bench/`). There are no curves, surfaces or meshes yet, and solids have only the basic shapes and booleans (no fillets, shells or file export), so it cannot do most real Grasshopper-style work. See [ROADMAP.md](ROADMAP.md).
