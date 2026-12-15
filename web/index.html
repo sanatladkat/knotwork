@@ -77,7 +77,7 @@
 <main>
   <canvas id="view"></canvas>
   <div id="banner"></div>
-  <div id="empty"><div>Nothing to draw yet.<br>Switch on <b>show</b> on a node that makes points or lines.</div></div>
+  <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
   <div id="tools"><span id="toolmsg"></span><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
   <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
 </main>
@@ -87,7 +87,10 @@ import { EXAMPLES, FLAT, SHOWN } from "./examples.js";
 import { buildPrompt, extractGraph, fixRequest } from "./describe.js";
 
 const $ = (id) => document.getElementById(id);
-const k = await load("./knotwork.wasm");
+let k;
+try { k = await load("./knotwork.wasm"); }
+catch (e) { $("empty").firstElementChild.textContent = "The engine could not be loaded: " + e.message + ". Reload the page to try again."; throw e; }
+$("empty").firstElementChild.innerHTML = "Nothing to draw yet.<br>Switch on <b>show</b> on a node that makes points, lines, curves or solids.";
 const canvas = $("view"), ctx = canvas.getContext("2d");
 const view = { yaw: -0.7, pitch: 1.0, zoom: 1 };
 let geometry = { points: [], lines: [], solids: [] };
