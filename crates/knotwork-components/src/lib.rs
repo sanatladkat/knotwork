@@ -3,6 +3,7 @@
 //! Every component here declares its inputs, outputs, types and the words people use
 //! for the task. The test suite checks that each one really produces what it declares.
 
+mod curves;
 mod fabrication;
 mod geometry;
 mod lists;
@@ -34,6 +35,7 @@ pub fn standard_catalog() -> Catalog {
         fabrication::register,
         trees::register,
         solids::register,
+        curves::register,
     ] {
         add(&mut c);
     }

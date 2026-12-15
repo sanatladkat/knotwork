@@ -111,11 +111,21 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   }
 }
 
+// curves: the curved ribs example
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.curved_ribs, show: "all" });
+  check("curved ribs runs", r.ok);
+  if (r.ok) {
+    const g = collect({ edge: r.data.outputs.edge, rib: r.data.outputs.rib });
+    check("curves are drawn as lines and the ribs are lines", g.lines.filter((l) => l.curve).length === 96 && g.lines.filter((l) => !l.curve).length === 15);
+  }
+}
+
 // the describe-it helpers
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
   const p = buildPrompt(k, "a ring of 12 points");
-  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 73);
+  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 81);
   check("prompt stays small enough to paste (under 24k characters)", p.length < 24000);
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");

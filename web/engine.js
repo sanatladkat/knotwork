@@ -58,6 +58,9 @@ export function collect(outputs) {
       for (const items of Object.values(branches)) {
         for (const item of items) {
           if (isPoint(item)) points.push({ p: item, from: `${node}.${port}` });
+          else if (item && typeof item === "object" && Array.isArray(item.samples)) {
+            for (let i = 1; i < item.samples.length; i++) lines.push({ a: item.samples[i - 1], b: item.samples[i], from: `${node}.${port}`, curve: true });
+          }
           else if (item && typeof item === "object" && item.recipe) solids.push({ recipe: item.recipe, from: `${node}.${port}` });
           else if (isLine(item)) lines.push({ a: item.start, b: item.end, from: `${node}.${port}` });
         }

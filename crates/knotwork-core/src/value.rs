@@ -49,6 +49,8 @@ pub enum ValueType {
     Line,
     /// A 3D solid body, kept as the recipe that builds it.
     Solid,
+    /// A smooth NURBS curve (a line, arc or free-form curve).
+    Curve,
     /// Only for ports. A generic port accepts any one concrete type. All generic ports
     /// of a component must end up with the same type in a given graph.
     Any,
@@ -64,6 +66,7 @@ impl ValueType {
             ValueType::Vector => "vector",
             ValueType::Line => "line",
             ValueType::Solid => "solid",
+            ValueType::Curve => "curve",
             ValueType::Any => "any",
         }
     }
@@ -85,6 +88,18 @@ pub enum Value {
     Vector(Point3),
     Line { start: Point3, end: Point3 },
     Solid(std::sync::Arc<Csg>),
+    Curve(std::sync::Arc<CurveData>),
+}
+
+/// A NURBS curve: its degree, knots, control points and weights, plus points sampled
+/// along it for drawing. The curve kernel works on the first four; hosts draw the last.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CurveData {
+    pub degree: usize,
+    pub knots: Vec<f64>,
+    pub points: Vec<Point3>,
+    pub weights: Vec<f64>,
+    pub samples: Vec<Point3>,
 }
 
 /// How a solid is built: a basic shape, a move, or a boolean of two solids. The solid
@@ -200,6 +215,7 @@ impl Value {
             Value::Vector(_) => ValueType::Vector,
             Value::Line { .. } => ValueType::Line,
             Value::Solid(_) => ValueType::Solid,
+            Value::Curve(_) => ValueType::Curve,
         }
     }
 
@@ -214,6 +230,10 @@ impl Value {
                 serde_json::json!({ "start": start.to_json(), "end": end.to_json() })
             }
             Value::Solid(c) => serde_json::json!({ "solid": c.to_string(), "recipe": c.to_json() }),
+            Value::Curve(c) => serde_json::json!({
+                "curve": format!("degree {} curve through {} control points", c.degree, c.points.len()),
+                "samples": c.samples.iter().map(Point3::to_json).collect::<Vec<_>>(),
+            }),
         }
     }
 
@@ -271,6 +291,10 @@ impl Value {
                     .map(Value::Vector)
                     .map_err(|e| e.replace("point", "vector"))
             }
+            ValueType::Curve => Err(
+                "a curve cannot be written as a literal; build it with interpolate_curve or arc_curve"
+                    .to_string(),
+            ),
             ValueType::Solid => Err(
                 "a solid cannot be written as a literal; build it with box, cylinder or sphere"
                     .to_string(),
@@ -323,6 +347,12 @@ impl fmt::Display for Value {
             ),
             Value::Line { start, end } => write!(f, "{start} -> {end}"),
             Value::Solid(c) => write!(f, "solid {c}"),
+            Value::Curve(c) => write!(
+                f,
+                "curve (degree {}, {} control points)",
+                c.degree,
+                c.points.len()
+            ),
         }
     }
 }

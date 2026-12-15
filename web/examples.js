@@ -156,6 +156,29 @@ export const EXAMPLES = {
     ],
   },
 
+  curved_ribs: {
+    nodes: [
+      { id: "radius", component: "number", inputs: { value: 20 } },
+      { id: "sweep", component: "number", inputs: { value: 140 } },
+      { id: "width", component: "number", inputs: { value: 6 } },
+      { id: "ribs", component: "number", inputs: { value: 14 } },
+      { id: "edge", component: "arc_curve", inputs: { start_angle: 20 } },
+      { id: "end_angle", component: "add", inputs: { b: 20 } },
+      { id: "inner", component: "offset_curve" },
+      { id: "outer_pts", component: "divide_curve" },
+      { id: "inner_pts", component: "divide_curve" },
+      { id: "rib", component: "line" },
+    ],
+    wires: [
+      { from: "radius.value", to: "edge.radius" },
+      { from: "sweep.value", to: "end_angle.a" }, { from: "end_angle.result", to: "edge.end_angle" },
+      { from: "width.value", to: "inner.distance" }, { from: "edge.curve", to: "inner.curve" },
+      { from: "edge.curve", to: "outer_pts.curve" }, { from: "ribs.value", to: "outer_pts.count" },
+      { from: "inner.curve", to: "inner_pts.curve" }, { from: "ribs.value", to: "inner_pts.count" },
+      { from: "outer_pts.points", to: "rib.start" }, { from: "inner_pts.points", to: "rib.end" },
+    ],
+  },
+
   sign_plate: {
     nodes: [
       { id: "width", component: "number", inputs: { value: 80 } },
@@ -295,7 +318,7 @@ EXAMPLES.flat_pack_box = {
 };
 
 // Examples that are flat, so the page opens them looking straight down.
-export const FLAT = ["sign_plate", "flat_pack_box"];
+export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { bracket: ["bracket"] };
+export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"] };
