@@ -25,7 +25,7 @@ fn err<E: std::fmt::Display>(what: &str, e: E) -> ComponentError {
     format!("{what}: {e}").into()
 }
 
-fn to_nurbs(c: &CurveData) -> Result<NurbsCurve, ComponentError> {
+pub(crate) fn to_nurbs(c: &CurveData) -> Result<NurbsCurve, ComponentError> {
     NurbsCurve::new(
         c.degree,
         c.knots.clone(),

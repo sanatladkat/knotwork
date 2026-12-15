@@ -121,11 +121,24 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   }
 }
 
+// surfaces: the lofted tower
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.lofted_tower, show: "all" });
+  check("lofted tower runs", r.ok);
+  if (r.ok) {
+    const g = collect({ skin: r.data.outputs.skin });
+    check("a surface is collected", g.surfaces.length === 1);
+    const m = k.surfaceMesh(g.surfaces[0].data);
+    check("the surface has a display mesh", m.positions && m.indices.length === 40 * 40 * 6);
+    check("cladding area is a plausible number", Object.values(r.data.outputs.cladding.area)[0][0] > 1000);
+  }
+}
+
 // the describe-it helpers
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
   const p = buildPrompt(k, "a ring of 12 points");
-  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 81);
+  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 85);
   check("prompt stays small enough to paste (under 24k characters)", p.length < 24000);
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");

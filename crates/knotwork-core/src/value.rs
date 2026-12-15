@@ -51,6 +51,8 @@ pub enum ValueType {
     Solid,
     /// A smooth NURBS curve (a line, arc or free-form curve).
     Curve,
+    /// A smooth NURBS surface, such as a loft through curves.
+    Surface,
     /// Only for ports. A generic port accepts any one concrete type. All generic ports
     /// of a component must end up with the same type in a given graph.
     Any,
@@ -67,6 +69,7 @@ impl ValueType {
             ValueType::Line => "line",
             ValueType::Solid => "solid",
             ValueType::Curve => "curve",
+            ValueType::Surface => "surface",
             ValueType::Any => "any",
         }
     }
@@ -89,6 +92,81 @@ pub enum Value {
     Line { start: Point3, end: Point3 },
     Solid(std::sync::Arc<Csg>),
     Curve(std::sync::Arc<CurveData>),
+    Surface(std::sync::Arc<SurfaceData>),
+}
+
+/// A NURBS surface: degrees, knots and a grid of weighted control points (`points[row][col]`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SurfaceData {
+    pub degree_u: usize,
+    pub degree_v: usize,
+    pub knots_u: Vec<f64>,
+    pub knots_v: Vec<f64>,
+    pub points: Vec<Vec<Point3>>,
+    pub weights: Vec<Vec<f64>>,
+}
+
+impl SurfaceData {
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "degree_u": self.degree_u, "degree_v": self.degree_v,
+            "knots_u": self.knots_u, "knots_v": self.knots_v,
+            "points": self.points.iter().map(|r| r.iter().map(Point3::to_json).collect::<Vec<_>>()).collect::<Vec<_>>(),
+            "weights": self.weights,
+        })
+    }
+
+    pub fn from_json(j: &serde_json::Value) -> Result<Self, String> {
+        let nums = |k: &str| -> Result<Vec<f64>, String> {
+            j.get(k)
+                .and_then(|v| v.as_array())
+                .ok_or(format!("surface is missing '{k}'"))?
+                .iter()
+                .map(|v| v.as_f64().ok_or(format!("'{k}' must hold numbers")))
+                .collect()
+        };
+        let deg = |k: &str| {
+            j.get(k)
+                .and_then(|v| v.as_u64())
+                .map(|v| v as usize)
+                .ok_or(format!("surface is missing '{k}'"))
+        };
+        let rows = j
+            .get("points")
+            .and_then(|v| v.as_array())
+            .ok_or("surface is missing 'points'")?;
+        let points = rows
+            .iter()
+            .map(|r| {
+                r.as_array()
+                    .ok_or("points must be rows".to_string())?
+                    .iter()
+                    .map(Point3::from_json)
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let weights = j
+            .get("weights")
+            .and_then(|v| v.as_array())
+            .ok_or("surface is missing 'weights'")?
+            .iter()
+            .map(|r| {
+                r.as_array()
+                    .ok_or("weights must be rows".to_string())?
+                    .iter()
+                    .map(|v| v.as_f64().ok_or("weights must be numbers".to_string()))
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self {
+            degree_u: deg("degree_u")?,
+            degree_v: deg("degree_v")?,
+            knots_u: nums("knots_u")?,
+            knots_v: nums("knots_v")?,
+            points,
+            weights,
+        })
+    }
 }
 
 /// A NURBS curve: its degree, knots, control points and weights, plus points sampled
@@ -216,6 +294,7 @@ impl Value {
             Value::Line { .. } => ValueType::Line,
             Value::Solid(_) => ValueType::Solid,
             Value::Curve(_) => ValueType::Curve,
+            Value::Surface(_) => ValueType::Surface,
         }
     }
 
@@ -230,6 +309,10 @@ impl Value {
                 serde_json::json!({ "start": start.to_json(), "end": end.to_json() })
             }
             Value::Solid(c) => serde_json::json!({ "solid": c.to_string(), "recipe": c.to_json() }),
+            Value::Surface(sf) => serde_json::json!({
+                "surface": format!("{}x{} control point surface", sf.points.len(), sf.points.first().map_or(0, Vec::len)),
+                "data": sf.to_json(),
+            }),
             Value::Curve(c) => serde_json::json!({
                 "curve": format!("degree {} curve through {} control points", c.degree, c.points.len()),
                 "samples": c.samples.iter().map(Point3::to_json).collect::<Vec<_>>(),
@@ -291,6 +374,9 @@ impl Value {
                     .map(Value::Vector)
                     .map_err(|e| e.replace("point", "vector"))
             }
+            ValueType::Surface => Err(
+                "a surface cannot be written as a literal; build it with loft_curves".to_string(),
+            ),
             ValueType::Curve => Err(
                 "a curve cannot be written as a literal; build it with interpolate_curve or arc_curve"
                     .to_string(),
@@ -347,6 +433,12 @@ impl fmt::Display for Value {
             ),
             Value::Line { start, end } => write!(f, "{start} -> {end}"),
             Value::Solid(c) => write!(f, "solid {c}"),
+            Value::Surface(sf) => write!(
+                f,
+                "surface ({}x{} control points)",
+                sf.points.len(),
+                sf.points.first().map_or(0, Vec::len)
+            ),
             Value::Curve(c) => write!(
                 f,
                 "curve (degree {}, {} control points)",

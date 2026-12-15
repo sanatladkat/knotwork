@@ -179,6 +179,36 @@ export const EXAMPLES = {
     ],
   },
 
+  lofted_tower: {
+    nodes: [
+      { id: "base_radius", component: "number", inputs: { value: 12 } },
+      { id: "waist_radius", component: "number", inputs: { value: 7 } },
+      { id: "top_radius", component: "number", inputs: { value: 10 } },
+      { id: "height", component: "number", inputs: { value: 40 } },
+      { id: "mid_height", component: "divide", inputs: { b: 2 } },
+      { id: "mid_centre", component: "construct_point" },
+      { id: "top_centre", component: "construct_point" },
+      { id: "base", component: "arc_curve", inputs: { end_angle: 360 } },
+      { id: "waist", component: "arc_curve", inputs: { end_angle: 360 } },
+      { id: "top", component: "arc_curve", inputs: { end_angle: 360 } },
+      { id: "first_two", component: "merge" },
+      { id: "all_three", component: "merge" },
+      { id: "skin", component: "loft_curves" },
+      { id: "cladding", component: "surface_area" },
+    ],
+    wires: [
+      { from: "height.value", to: "mid_height.a" },
+      { from: "mid_height.result", to: "mid_centre.z" }, { from: "height.value", to: "top_centre.z" },
+      { from: "base_radius.value", to: "base.radius" },
+      { from: "waist_radius.value", to: "waist.radius" }, { from: "mid_centre.point", to: "waist.center" },
+      { from: "top_radius.value", to: "top.radius" }, { from: "top_centre.point", to: "top.center" },
+      { from: "base.curve", to: "first_two.a" }, { from: "waist.curve", to: "first_two.b" },
+      { from: "first_two.values", to: "all_three.a" }, { from: "top.curve", to: "all_three.b" },
+      { from: "all_three.values", to: "skin.curves" },
+      { from: "skin.surface", to: "cladding.surface" },
+    ],
+  },
+
   sign_plate: {
     nodes: [
       { id: "width", component: "number", inputs: { value: 80 } },
@@ -321,4 +351,7 @@ EXAMPLES.flat_pack_box = {
 export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"] };
+export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"] };
+
+// Opening camera for examples that look better from the side.
+export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 } };

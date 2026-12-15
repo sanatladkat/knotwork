@@ -83,3 +83,26 @@ pub unsafe extern "C" fn solid_mesh(ptr: *const u8, len: usize) -> usize {
         r.len()
     })
 }
+
+/// Build the display mesh for a surface (JSON of `SurfaceData`). The reply is
+/// `{"positions": [x,y,z,...], "indices": [...]}` or `{"error": "..."}`.
+///
+/// # Safety
+/// `ptr` must point to `len` readable bytes, for example memory from `alloc`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn surface_mesh(ptr: *const u8, len: usize) -> usize {
+    let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
+    let out = (|| -> Result<serde_json::Value, String> {
+        let j: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        let data = knotwork_core::SurfaceData::from_json(&j)?;
+        let (positions, indices) =
+            knotwork_components::surface_mesh(&data).map_err(|e| e.to_string())?;
+        Ok(serde_json::json!({"positions": positions, "indices": indices}))
+    })()
+    .unwrap_or_else(|e| serde_json::json!({"error": e}));
+    REPLY.with(|r| {
+        let mut r = r.borrow_mut();
+        *r = out.to_string().into_bytes();
+        r.len()
+    })
+}

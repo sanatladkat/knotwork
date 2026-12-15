@@ -36,6 +36,17 @@ fn sample(ty: ValueType) -> Value {
             weights: vec![1.0, 1.0],
             samples: vec![Point3::new(0.0, 0.0, 0.0), Point3::new(4.0, 3.0, 0.0)],
         })),
+        ValueType::Surface => Value::Surface(std::sync::Arc::new(knotwork_core::SurfaceData {
+            degree_u: 1,
+            degree_v: 1,
+            knots_u: vec![0.0, 0.0, 1.0, 1.0],
+            knots_v: vec![0.0, 0.0, 1.0, 1.0],
+            points: vec![
+                vec![Point3::new(0.0, 0.0, 0.0), Point3::new(0.0, 4.0, 0.0)],
+                vec![Point3::new(3.0, 0.0, 0.0), Point3::new(3.0, 4.0, 1.0)],
+            ],
+            weights: vec![vec![1.0, 1.0], vec![1.0, 1.0]],
+        })),
         ValueType::Any => panic!("sample() needs a concrete type"),
     }
 }
@@ -46,7 +57,7 @@ fn every_component_is_documented() {
     // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
     assert_eq!(
         cat.len(),
-        81,
+        85,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {

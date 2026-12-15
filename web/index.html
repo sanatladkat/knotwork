@@ -83,7 +83,7 @@
 </main>
 <script type="module">
 import { load, collect, toSvg } from "./engine.js";
-import { EXAMPLES, FLAT, SHOWN } from "./examples.js";
+import { EXAMPLES, FLAT, SHOWN, VIEWS } from "./examples.js";
 import { buildPrompt, extractGraph, fixRequest } from "./describe.js";
 
 const $ = (id) => document.getElementById(id);
@@ -93,9 +93,10 @@ catch (e) { $("empty").firstElementChild.textContent = "The engine could not be 
 $("empty").firstElementChild.innerHTML = "Nothing to draw yet.<br>Switch on <b>show</b> on a node that makes points, lines, curves or solids.";
 const canvas = $("view"), ctx = canvas.getContext("2d");
 const view = { yaw: -0.7, pitch: 1.0, zoom: 1 };
-let geometry = { points: [], lines: [], solids: [] };
+let geometry = { points: [], lines: [], solids: [], surfaces: [] };
 const meshCache = new Map();
-function meshOf(recipe) { const key = JSON.stringify(recipe); if (!meshCache.has(key)) { if (meshCache.size > 40) meshCache.clear(); meshCache.set(key, k.solidMesh(recipe)); } return meshCache.get(key); }
+function meshOf(recipe, kind = "solid") { const key = kind + JSON.stringify(recipe); if (!meshCache.has(key)) { if (meshCache.size > 40) meshCache.clear(); meshCache.set(key, kind === "solid" ? k.solidMesh(recipe) : k.surfaceMesh(recipe)); } return meshCache.get(key); }
+const allMeshes = () => [...geometry.solids.map((s) => meshOf(s.recipe)), ...geometry.surfaces.map((s) => meshOf(s.data, "surface"))];
 let graph = null;
 let visibility = {};          // node id -> true/false; absent means "show only if nothing uses its output"
 const readouts = {};          // node id -> readout element
@@ -151,8 +152,8 @@ function run() {
   document.querySelectorAll(".card.bad").forEach((c) => c.classList.remove("bad"));
   const shown = Object.fromEntries(Object.entries(r.data.outputs).filter(([id]) => isShown(id)));
   geometry = collect(shown);
-  $("count").textContent = `${geometry.points.length} points, ${geometry.lines.length} lines` + (geometry.solids.length ? `, ${geometry.solids.length} solid${geometry.solids.length === 1 ? "" : "s"}` : "") + (r.data.truncated ? " (long lists cut)" : "");
-  $("empty").style.display = geometry.points.length + geometry.lines.length + geometry.solids.length === 0 ? "flex" : "none";
+  $("count").textContent = `${geometry.points.length} points, ${geometry.lines.length} lines` + (geometry.solids.length ? `, ${geometry.solids.length} solid${geometry.solids.length === 1 ? "" : "s"}` : "") + (geometry.surfaces.length ? `, ${geometry.surfaces.length} surface${geometry.surfaces.length === 1 ? "" : "s"}` : "") + (r.data.truncated ? " (long lists cut)" : "");
+  $("empty").style.display = geometry.points.length + geometry.lines.length + geometry.solids.length + geometry.surfaces.length === 0 ? "flex" : "none";
   const warns = mismatches(r.data.outputs);
   for (const [id, ports] of Object.entries(r.data.outputs)) {
     if (!readouts[id]) continue;
@@ -246,7 +247,7 @@ $("fixCopy").onclick = async () => say((await copy(fixRequest(lastError))) ? "Fi
 
 // ---------- drawing ----------
 function bounds() {
-  const solidPts = geometry.solids.flatMap((s) => { const m = meshOf(s.recipe); if (!m.positions) return []; const out = []; for (let i = 0; i < m.positions.length; i += 3) out.push([m.positions[i], m.positions[i + 1], m.positions[i + 2]]); return out; });
+  const solidPts = allMeshes().flatMap((m) => { if (!m.positions) return []; const out = []; for (let i = 0; i < m.positions.length; i += 3) out.push([m.positions[i], m.positions[i + 1], m.positions[i + 2]]); return out; });
   const pts = [...geometry.points.map((p) => p.p), ...geometry.lines.flatMap((l) => [l.a, l.b]), ...solidPts, [0, 0, 0]];
   const lo = [0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i]))), hi = [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])));
   return { c: lo.map((v, i) => (v + hi[i]) / 2), r: Math.max(1e-6, ...lo.map((v, i) => hi[i] - v)) / 2 };
@@ -262,8 +263,8 @@ function draw() {
   seg([0, 0, 0], [axis, 0, 0], "#d9534f", 1.5); seg([0, 0, 0], [0, axis, 0], "#3d9970", 1.5); seg([0, 0, 0], [0, 0, axis], "#1d5fd1", 1.5);
   // solids: depth-sorted triangles, lit from a fixed direction
   const tris = [];
-  for (const s of geometry.solids) {
-    const m = meshOf(s.recipe); if (!m.positions) continue;
+  for (const m of allMeshes()) {
+    if (!m.positions) continue;
     for (let i = 0; i < m.indices.length; i += 3) {
       const v = [0, 1, 2].map((j) => { const q = m.indices[i + j] * 3; return [m.positions[q], m.positions[q + 1], m.positions[q + 2]]; });
       const e1 = v[1].map((x, d) => x - v[0][d]), e2 = v[2].map((x, d) => x - v[0][d]);
@@ -378,7 +379,7 @@ function setGraph(g) { graph = g; visibility = {}; $("banner").style.display = "
 
 $("example").onchange = () => {
   const name = $("example").value;
-  Object.assign(view, FLAT.includes(name) ? { yaw: 0, pitch: Math.PI / 2 } : { yaw: -0.7, pitch: 1.0 });   // flat parts open as a plan view
+  Object.assign(view, FLAT.includes(name) ? { yaw: 0, pitch: Math.PI / 2 } : VIEWS[name] || { yaw: -0.7, pitch: 1.0 });   // flat parts open as a plan view
   setGraph(structuredClone(EXAMPLES[name]));
   for (const id of SHOWN[name] || []) visibility[id] = true;
   renderNodes(); run();

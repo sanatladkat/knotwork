@@ -32,16 +32,18 @@ export async function load(source) {
   }
 
   // Build the display mesh for a solid recipe. Returns { positions, indices } or { error }.
-  function solidMesh(recipe) {
+  function meshVia(fn, recipe) {
     const msg = enc.encode(JSON.stringify(recipe));
     const ptr = x.alloc(msg.length);
     new Uint8Array(x.memory.buffer, ptr, msg.length).set(msg);
-    const len = x.solid_mesh(ptr, msg.length);
+    const len = x[fn](ptr, msg.length);
     x.dealloc(ptr, msg.length);
     return JSON.parse(dec.decode(new Uint8Array(x.memory.buffer, x.result_ptr(), len)));
   }
 
-  return { rpc, tool, solidMesh };
+  const solidMesh = (recipe) => meshVia("solid_mesh", recipe);
+  const surfaceMesh = (data) => meshVia("surface_mesh", data);
+  return { rpc, tool, solidMesh, surfaceMesh };
 }
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -53,6 +55,7 @@ export function collect(outputs) {
   const points = [];
   const lines = [];
   const solids = [];
+  const surfaces = [];
   for (const [node, ports] of Object.entries(outputs || {})) {
     for (const [port, branches] of Object.entries(ports)) {
       for (const items of Object.values(branches)) {
@@ -61,13 +64,14 @@ export function collect(outputs) {
           else if (item && typeof item === "object" && Array.isArray(item.samples)) {
             for (let i = 1; i < item.samples.length; i++) lines.push({ a: item.samples[i - 1], b: item.samples[i], from: `${node}.${port}`, curve: true });
           }
+          else if (item && typeof item === "object" && item.data && item.surface) surfaces.push({ data: item.data, from: `${node}.${port}` });
           else if (item && typeof item === "object" && item.recipe) solids.push({ recipe: item.recipe, from: `${node}.${port}` });
           else if (isLine(item)) lines.push({ a: item.start, b: item.end, from: `${node}.${port}` });
         }
       }
     }
   }
-  return { points, lines, solids };
+  return { points, lines, solids, surfaces };
 }
 
 // Turns line segments into a cut file: segments that meet end to start are joined into one path
