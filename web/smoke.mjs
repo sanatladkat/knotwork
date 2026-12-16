@@ -121,6 +121,24 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   }
 }
 
+// solids: the turned vase, volume from the frustum formula worked out by hand
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.turned_vase, show: "all" });
+  check("turned vase runs", r.ok);
+  if (r.ok) {
+    const vol = Object.values(r.data.outputs.size.volume)[0][0];
+    const seg = (x1, z1, x2, z2) => ((z2 - z1) * (x1 * x1 + x1 * x2 + x2 * x2)) / 3;
+    const xs = EXAMPLES.turned_vase.nodes.find((n) => n.id === "profile_x").inputs.a.map((v) => v * 8);
+    const zs = EXAMPLES.turned_vase.nodes.find((n) => n.id === "profile_z").inputs.a.map((v) => v * 30);
+    let want = 0;
+    for (let i = 0; i < xs.length; i++) want += seg(xs[i], zs[i], xs[(i + 1) % xs.length], zs[(i + 1) % xs.length]);
+    want *= Math.PI;
+    check(`vase volume ${vol.toFixed(2)} matches ${want.toFixed(2)}`, Math.abs(vol - want) / want < 0.005);
+    const g = collect({ vase: r.data.outputs.vase });
+    check("the vase is collected and has a mesh", g.solids.length === 1 && k.solidMesh(g.solids[0].recipe).indices.length > 100);
+  }
+}
+
 // surfaces: the lofted tower
 {
   const r = k.tool("run_graph", { graph: EXAMPLES.lofted_tower, show: "all" });
@@ -138,7 +156,7 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
   const p = buildPrompt(k, "a ring of 12 points");
-  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 85);
+  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 87);
   check("prompt stays small enough to paste (under 24k characters)", p.length < 24000);
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");

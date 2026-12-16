@@ -57,7 +57,7 @@ fn every_component_is_documented() {
     // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
     assert_eq!(
         cat.len(),
-        85,
+        87,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {
@@ -105,6 +105,18 @@ fn structured_list(id: &str) -> Option<Vec<Value>> {
             [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]
                 .iter()
                 .map(|p| Value::Point(Point3::new(p[0], p[1], 0.0)))
+                .collect(),
+        ),
+        "solid_extrude" => Some(
+            [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]
+                .iter()
+                .map(|p| Value::Point(Point3::new(p[0], p[1], 0.0)))
+                .collect(),
+        ),
+        "solid_revolve" => Some(
+            [[1.0, 0.0], [5.0, 0.0], [5.0, 10.0], [1.0, 10.0]]
+                .iter()
+                .map(|p| Value::Point(Point3::new(p[0], 0.0, p[1])))
                 .collect(),
         ),
         _ => None,

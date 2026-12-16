@@ -209,6 +209,25 @@ export const EXAMPLES = {
     ],
   },
 
+  turned_vase: {
+    nodes: [
+      { id: "radius", component: "number", inputs: { value: 8 } },
+      { id: "height", component: "number", inputs: { value: 30 } },
+      { id: "turn", component: "number", inputs: { value: 360 } },
+      { id: "profile_x", component: "multiply", inputs: { a: [0, 1, 1.2, 1.35, 1.3, 1, 0.7, 0.6, 0.7, 0.75, 0] } },
+      { id: "profile_z", component: "multiply", inputs: { a: [0, 0, 0.1, 0.3, 0.5, 0.7, 0.85, 0.9, 0.97, 1, 1] } },
+      { id: "profile", component: "construct_point" },
+      { id: "vase", component: "solid_revolve" },
+      { id: "size", component: "solid_volume" },
+    ],
+    wires: [
+      { from: "radius.value", to: "profile_x.b" }, { from: "height.value", to: "profile_z.b" },
+      { from: "profile_x.result", to: "profile.x" }, { from: "profile_z.result", to: "profile.z" },
+      { from: "profile.point", to: "vase.outline" }, { from: "turn.value", to: "vase.degrees" },
+      { from: "vase.solid", to: "size.solid" },
+    ],
+  },
+
   sign_plate: {
     nodes: [
       { id: "width", component: "number", inputs: { value: 80 } },
@@ -351,7 +370,7 @@ EXAMPLES.flat_pack_box = {
 export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"] };
+export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"] };
 
 // Opening camera for examples that look better from the side.
-export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 } };
+export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 } };

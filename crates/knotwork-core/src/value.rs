@@ -203,6 +203,16 @@ pub enum Csg {
     Union(std::sync::Arc<Csg>, std::sync::Arc<Csg>),
     Difference(std::sync::Arc<Csg>, std::sync::Arc<Csg>),
     Intersection(std::sync::Arc<Csg>, std::sync::Arc<Csg>),
+    /// A flat outline (x and y of each point) pushed up along Z.
+    Extrude {
+        profile: Vec<Point3>,
+        height: f64,
+    },
+    /// A flat outline (x = distance from the Z axis, z = height) spun around the Z axis.
+    Revolve {
+        profile: Vec<Point3>,
+        degrees: f64,
+    },
 }
 
 impl Csg {
@@ -224,6 +234,14 @@ impl Csg {
             }
             Csg::Intersection(a, b) => {
                 json!({"op": "intersection", "a": a.to_json(), "b": b.to_json()})
+            }
+            Csg::Extrude { profile, height } => {
+                let pts: Vec<_> = profile.iter().map(|p| p.to_json()).collect();
+                json!({"op": "extrude", "profile": pts, "height": height})
+            }
+            Csg::Revolve { profile, degrees } => {
+                let pts: Vec<_> = profile.iter().map(|p| p.to_json()).collect();
+                json!({"op": "revolve", "profile": pts, "degrees": degrees})
             }
         }
     }
@@ -261,6 +279,26 @@ impl Csg {
             Some("union") => Ok(Csg::Union(sub("a")?, sub("b")?)),
             Some("difference") => Ok(Csg::Difference(sub("a")?, sub("b")?)),
             Some("intersection") => Ok(Csg::Intersection(sub("a")?, sub("b")?)),
+            Some(kind @ ("extrude" | "revolve")) => {
+                let profile = j
+                    .get("profile")
+                    .and_then(|v| v.as_array())
+                    .ok_or("solid recipe is missing 'profile'")?
+                    .iter()
+                    .map(Point3::from_json)
+                    .collect::<Result<Vec<_>, _>>()?;
+                if kind == "extrude" {
+                    Ok(Csg::Extrude {
+                        profile,
+                        height: num("height")?,
+                    })
+                } else {
+                    Ok(Csg::Revolve {
+                        profile,
+                        degrees: num("degrees")?,
+                    })
+                }
+            }
             other => Err(format!("unknown solid recipe step {other:?}")),
         }
     }
@@ -279,6 +317,17 @@ impl fmt::Display for Csg {
             Csg::Union(a, b) => write!(f, "union({a}, {b})"),
             Csg::Difference(a, b) => write!(f, "difference({a}, {b})"),
             Csg::Intersection(a, b) => write!(f, "intersection({a}, {b})"),
+            Csg::Extrude { profile, height } => {
+                write!(f, "extrude({} points, {})", profile.len(), n(*height))
+            }
+            Csg::Revolve { profile, degrees } => {
+                write!(
+                    f,
+                    "revolve({} points, {} degrees)",
+                    profile.len(),
+                    n(*degrees)
+                )
+            }
         }
     }
 }

@@ -3,13 +3,17 @@
 //! boolean builds its result once, so a recipe the kernel cannot do is refused where it
 //! is made and the error names that component.
 
-use crate::{add, num, spec, vector};
+use crate::{add, add_branch, num, point, spec, vector};
 use brepkit_math::mat::Mat4;
+use brepkit_math::vec::{Point3 as KPoint, Vec3};
 use brepkit_operations::boolean::{BooleanOp, boolean};
+use brepkit_operations::extrude::extrude;
 use brepkit_operations::measure::{solid_bounding_box, solid_surface_area, solid_volume};
 use brepkit_operations::primitives::{make_box, make_cylinder, make_sphere};
+use brepkit_operations::revolve::revolve;
 use brepkit_operations::tessellate::tessellate_solid;
 use brepkit_operations::transform::transform_solid;
+use brepkit_topology::builder::{make_face_from_wire, make_polygon_wire};
 use brepkit_topology::{Topology, solid::SolidId};
 use knotwork_core::{
     Catalog, ComponentError, Csg, Point3, PortSpec, Value,
@@ -36,10 +40,63 @@ fn build(t: &mut Topology, c: &Csg) -> Result<SolidId, ComponentError> {
                 .map_err(|e| err("move", e))?;
             Ok(s)
         }
+        Csg::Extrude { profile, height } => {
+            let pts: Vec<KPoint> = profile.iter().map(|p| KPoint::new(p.x, p.y, 0.0)).collect();
+            let face = outline_face(t, &pts)?;
+            extrude(t, face, Vec3::new(0.0, 0.0, 1.0), *height).map_err(|e| err("extrude", e))
+        }
+        Csg::Revolve { profile, degrees } => {
+            let pts: Vec<KPoint> = profile.iter().map(|p| KPoint::new(p.x, 0.0, p.z)).collect();
+            let face = outline_face(t, &pts)?;
+            revolve(
+                t,
+                face,
+                KPoint::new(0.0, 0.0, 0.0),
+                Vec3::new(0.0, 0.0, 1.0),
+                degrees.to_radians(),
+            )
+            .map_err(|e| err("revolve", e))
+        }
         Csg::Union(a, b) => combine(t, BooleanOp::Fuse, a, b, "union"),
         Csg::Difference(a, b) => combine(t, BooleanOp::Cut, a, b, "difference"),
         Csg::Intersection(a, b) => combine(t, BooleanOp::Intersect, a, b, "intersection"),
     }
+}
+
+fn outline_face(
+    t: &mut Topology,
+    pts: &[KPoint],
+) -> Result<brepkit_topology::face::FaceId, ComponentError> {
+    let wire = make_polygon_wire(t, pts, 1e-7).map_err(|e| err("outline", e))?;
+    make_face_from_wire(t, wire).map_err(|e| err("outline", e))
+}
+
+fn outline(
+    list: &[knotwork_core::Value],
+    what: &str,
+    flat: fn(&Point3) -> (f64, f64),
+) -> Result<Vec<Point3>, ComponentError> {
+    let pts: Vec<Point3> = list.iter().map(point).collect::<Result<_, _>>()?;
+    if pts.len() < 3 {
+        return Err(format!(
+            "{what} needs an outline of 3 or more points, got {}",
+            pts.len()
+        )
+        .into());
+    }
+    let twice_area: f64 = (0..pts.len())
+        .map(|i| {
+            let (a, b) = (flat(&pts[i]), flat(&pts[(i + 1) % pts.len()]));
+            a.0 * b.1 - b.0 * a.1
+        })
+        .sum();
+    if twice_area.abs() < 1e-9 {
+        return Err(format!(
+            "{what} outline encloses no area: its points are in a straight line or on top of each other"
+        )
+        .into());
+    }
+    Ok(pts)
 }
 
 fn combine(
@@ -217,6 +274,85 @@ pub fn register(c: &mut Catalog) {
                 solid: solid(&i[0])?,
                 by: vector(&i[1])?,
             })
+        },
+    );
+    add_branch(
+        c,
+        spec(
+            "solid_extrude",
+            "Extrude Outline",
+            "solids",
+            "Pushes a flat outline up into a solid. The outline is a list of points in order around its edge (their x and y are used) and it is closed automatically. The solid stands on the XY plane and rises along Z. Use it for plates, brackets, profiles and anything with a constant cross-section.",
+            &[
+                "extrusion",
+                "push pull",
+                "thicken",
+                "prism",
+                "plate",
+                "profile to solid",
+                "polygon to solid",
+                "linear sweep",
+                "outline to solid",
+            ],
+            vec![
+                PortSpec::new(
+                    "outline",
+                    Point,
+                    "Points around the edge, in order (3 or more)",
+                )
+                .as_list(),
+                PortSpec::new("height", Number, "How far to push it along Z")
+                    .with_default(Value::Number(10.0)),
+            ],
+            vec![PortSpec::new("solid", Solid, "The extruded solid")],
+        ),
+        |a| {
+            made(Csg::Extrude {
+                profile: outline(a[0], "extrude", |p| (p.x, p.y))?,
+                height: positive(num(&a[1][0])?, "height")?,
+            })
+        },
+    );
+    add_branch(
+        c,
+        spec(
+            "solid_revolve",
+            "Revolve Outline",
+            "solids",
+            "Spins a flat outline around the Z axis into a solid. The outline is a list of points in order around its edge: x is the distance from the axis (0 or more) and z is the height; y is ignored. Use it for vases, bottles, wheels, shafts and anything round.",
+            &[
+                "lathe",
+                "spin",
+                "rotate profile",
+                "turned part",
+                "vase",
+                "bottle",
+                "revolution",
+                "round part",
+                "axisymmetric",
+            ],
+            vec![
+                PortSpec::new(
+                    "outline",
+                    Point,
+                    "Points around the edge, in order (3 or more): x = distance from the axis, z = height",
+                )
+                .as_list(),
+                PortSpec::new("degrees", Number, "How far to spin: 360 is a full turn")
+                    .with_default(Value::Number(360.0)),
+            ],
+            vec![PortSpec::new("solid", Solid, "The revolved solid")],
+        ),
+        |a| {
+            let profile = outline(a[0], "revolve", |p| (p.x, p.z))?;
+            if profile.iter().any(|p| p.x < 0.0) {
+                return Err("revolve outline must stay on one side of the axis: x can't be negative".into());
+            }
+            let d = num(&a[1][0])?;
+            if !(d > 0.0 && d <= 360.0) {
+                return Err(format!("degrees must be above 0 and at most 360, got {d}").into());
+            }
+            made(Csg::Revolve { profile, degrees: d })
         },
     );
     two(
