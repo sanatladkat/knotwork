@@ -111,4 +111,39 @@ pub fn register(c: &mut Catalog) {
             Ok(vec![out])
         },
     );
+    add_tree(
+        c,
+        spec(
+            "flip",
+            "Flip",
+            "trees",
+            "Swaps rows and columns. Each branch is a row; the result has one branch per column, holding the nth item of every row. Rows of 4 items in 3 branches become 4 branches of 3 items. If rows have different lengths, a short row simply has no item in the later columns. Use it to take columns of a grid that partition gave you as rows.",
+            &[
+                "flip matrix",
+                "transpose",
+                "swap rows and columns",
+                "columns from rows",
+                "rotate table",
+                "invert tree",
+            ],
+            vec![PortSpec::new("values", Any, "The tree to flip")],
+            vec![PortSpec::new("values", Any, "One branch per column")],
+        ),
+        |inputs| {
+            let mut out = Tree::new();
+            let mut longest = 0;
+            for items in inputs[0].branches().values() {
+                longest = longest.max(items.len());
+            }
+            for j in 0..longest {
+                let column: Vec<Value> = inputs[0]
+                    .branches()
+                    .values()
+                    .filter_map(|items| items.get(j).cloned())
+                    .collect();
+                out.extend(&child(&Path::root(), j), column);
+            }
+            Ok(vec![out])
+        },
+    );
 }

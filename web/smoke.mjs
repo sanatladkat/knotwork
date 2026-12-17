@@ -152,6 +152,17 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   }
 }
 
+// trees: a grid cut into rows, then flipped into columns
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.grid_net, show: "all" });
+  check("grid net runs", r.ok);
+  if (r.ok) {
+    const rows = Object.keys(r.data.outputs.row_curves.curve).length;
+    const cols = Object.keys(r.data.outputs.column_curves.curve).length;
+    check(`6 across by 4 up gives ${rows} row curves and ${cols} column curves`, rows === 4 && cols === 6);
+  }
+}
+
 // trees: branch structures that do not line up give an error that says what to do
 {
   const part = (id, count) => [{ id: id + "s", component: "series", inputs: { count } }, { id, component: "partition", inputs: { size: 2 } }];
@@ -168,7 +179,7 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
   const p = buildPrompt(k, "a ring of 12 points");
-  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 87);
+  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 88);
   check("prompt stays small enough to paste (under 24k characters)", p.length < 24000);
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");

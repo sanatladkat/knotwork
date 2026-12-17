@@ -228,6 +228,26 @@ export const EXAMPLES = {
     ],
   },
 
+  grid_net: {
+    nodes: [
+      { id: "across", component: "number", inputs: { value: 6 } },
+      { id: "up", component: "number", inputs: { value: 4 } },
+      { id: "gap", component: "number", inputs: { value: 5 } },
+      { id: "points", component: "grid" },
+      { id: "rows", component: "partition" },
+      { id: "columns", component: "flip" },
+      { id: "row_curves", component: "interpolate_curve", inputs: { degree: 1 } },
+      { id: "column_curves", component: "interpolate_curve", inputs: { degree: 1 } },
+    ],
+    wires: [
+      { from: "across.value", to: "points.count_x" }, { from: "up.value", to: "points.count_y" },
+      { from: "gap.value", to: "points.spacing_x" }, { from: "gap.value", to: "points.spacing_y" },
+      { from: "points.points", to: "rows.values" }, { from: "across.value", to: "rows.size" },
+      { from: "rows.values", to: "columns.values" },
+      { from: "rows.values", to: "row_curves.points" }, { from: "columns.values", to: "column_curves.points" },
+    ],
+  },
+
   sign_plate: {
     nodes: [
       { id: "width", component: "number", inputs: { value: 80 } },
@@ -367,10 +387,10 @@ EXAMPLES.flat_pack_box = {
 };
 
 // Examples that are flat, so the page opens them looking straight down.
-export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs"];
+export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"] };
+export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], grid_net: ["row_curves", "column_curves"] };
 
 // Opening camera for examples that look better from the side.
 export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 } };
