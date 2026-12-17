@@ -190,10 +190,19 @@ function mismatches(outputs) {
   };
   for (const n of graph.nodes) {
     if (!isItemMode(n.component)) continue;
-    const sizes = graph.wires.filter((w) => w.to.split(".")[0] === n.id).map((w) => ({ port: w.to.split(".")[1], size: count(w.from) })).filter((x) => x.size > 1);
+    const wired = graph.wires.filter((w) => w.to.split(".")[0] === n.id).map((w) => ({ port: w.to.split(".")[1], ref: w.from }));
+    const sizes = wired.map((x) => ({ port: x.port, size: count(x.ref) })).filter((x) => x.size > 1);
     const longest = Math.max(0, ...sizes.map((x) => x.size));
     const short = sizes.filter((x) => x.size < longest);
-    if (short.length) found[n.id] = [`${short.map((x) => `'${x.port}' has ${x.size}`).join(", ")} but the longest input has ${longest}: the last item repeats to fill the gap.`];
+    const notes = [];
+    if (short.length) notes.push(`${short.map((x) => `'${x.port}' has ${x.size}`).join(", ")} but the longest input has ${longest}: the last item repeats to fill the gap.`);
+    const shapes = wired.map((x) => { const [node, port] = x.ref.split("."); const b = outputs[node]?.[port]; return { port: x.port, branches: b ? Object.keys(b).length : 0, items: b ? Object.values(b).flat().length : 0 }; });
+    const many = Math.max(0, ...shapes.map((x) => x.branches));
+    for (const x of shapes) {
+      if (many > 1 && x.branches === 1 && x.items > 1) notes.push(`'${x.port}' is one list of ${x.items} items, so the same ${x.items} items are used in each of the ${many} branches of the other input.`);
+      if (x.branches > 0 && x.items === 0) notes.push(`'${x.port}' is empty, so this node produced nothing.`);
+    }
+    if (notes.length) found[n.id] = notes;
   }
   return found;
 }

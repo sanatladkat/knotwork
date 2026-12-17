@@ -574,9 +574,21 @@ pub fn apply(comp: &dyn Component, inputs: &[Tree]) -> Result<Vec<Tree>, String>
                     .branches()
                     .get(path)
                     .ok_or_else(|| {
+                        let shape = |t: &Tree| {
+                            t.branches()
+                                .iter()
+                                .take(4)
+                                .map(|(p, l)| format!("{p}:{}", l.len()))
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                                + if t.branch_count() > 4 { " …" } else { "" }
+                        };
                         format!(
-                            "input '{}' has no branch at path {}",
-                            spec.inputs[i].name, path
+                            "input '{}' has no branch at path {} (it has {} branches: {}). The inputs have different branch structures; use flatten, graft or partition to line them up",
+                            spec.inputs[i].name,
+                            path,
+                            t.branch_count(),
+                            shape(t)
                         )
                     })?
                     .as_slice(),

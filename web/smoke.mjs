@@ -152,6 +152,18 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   }
 }
 
+// trees: branch structures that do not line up give an error that says what to do
+{
+  const part = (id, count) => [{ id: id + "s", component: "series", inputs: { count } }, { id, component: "partition", inputs: { size: 2 } }];
+  const graph = {
+    nodes: [...part("a", 6), ...part("b", 4), { id: "sum", component: "add" }],
+    wires: [{ from: "as.series", to: "a.values" }, { from: "bs.series", to: "b.values" }, { from: "a.values", to: "sum.a" }, { from: "b.values", to: "sum.b" }],
+  };
+  const r = k.tool("run_graph", { graph, show: "all" });
+  const msg = JSON.stringify(r.error ?? r.data ?? "");
+  check("mismatched branch structures name the shapes and the fix", !r.ok && msg.includes("it has 2 branches") && msg.includes("flatten, graft or partition"));
+}
+
 // the describe-it helpers
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
