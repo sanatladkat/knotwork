@@ -276,6 +276,27 @@ export const EXAMPLES = {
     ],
   },
 
+  donut: {
+    nodes: [
+      { id: "major_radius", component: "number", inputs: { value: 12 } },
+      { id: "minor_radius", component: "number", inputs: { value: 4 } },
+      { id: "smoothness", component: "number", inputs: { value: 64 } },
+      { id: "turn", component: "number", inputs: { value: 270 } },
+      { id: "tube_centre", component: "construct_point" },
+      { id: "tube", component: "arc_curve", inputs: { end_angle: 360, plane: 1 } },
+      { id: "tube_points", component: "curve_outline" },
+      { id: "ring", component: "solid_revolve" },
+      { id: "size", component: "solid_volume" },
+    ],
+    wires: [
+      { from: "major_radius.value", to: "tube_centre.x" },
+      { from: "tube_centre.point", to: "tube.center" }, { from: "minor_radius.value", to: "tube.radius" },
+      { from: "tube.curve", to: "tube_points.curve" }, { from: "smoothness.value", to: "tube_points.count" },
+      { from: "tube_points.outline", to: "ring.outline" }, { from: "turn.value", to: "ring.degrees" },
+      { from: "ring.solid", to: "size.solid" },
+    ],
+  },
+
   sign_plate: {
     nodes: [
       { id: "width", component: "number", inputs: { value: 80 } },
@@ -418,7 +439,7 @@ EXAMPLES.flat_pack_box = {
 export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], grid_net: ["row_curves", "column_curves"] };
+export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], grid_net: ["row_curves", "column_curves"] };
 
 // Opening camera for examples that look better from the side.
-export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 } };
+export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 }, donut: { yaw: -0.5, pitch: 0.8 } };

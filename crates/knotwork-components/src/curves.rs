@@ -94,8 +94,15 @@ fn param_at_length(table: &[(f64, f64)], target: f64) -> f64 {
     }
 }
 
-/// An arc in the XY plane as an exact rational curve (NURBS Book, algorithm A7.1).
-fn arc(center: Point3, radius: f64, start: f64, end: f64) -> Result<NurbsCurve, ComponentError> {
+/// An arc as an exact rational curve (NURBS Book, algorithm A7.1). `plane` 0 is XY, 1 is XZ and
+/// 2 is YZ; angles run from the first axis of the plane towards the second.
+fn arc(
+    center: Point3,
+    radius: f64,
+    start: f64,
+    end: f64,
+    plane: i64,
+) -> Result<NurbsCurve, ComponentError> {
     let theta = end - start;
     let narcs = if theta <= std::f64::consts::FRAC_PI_2 {
         1
@@ -108,7 +115,14 @@ fn arc(center: Point3, radius: f64, start: f64, end: f64) -> Result<NurbsCurve, 
     };
     let dtheta = theta / narcs as f64;
     let w1 = (dtheta / 2.0).cos();
-    let at = |a: f64, r: f64| KPoint::new(center.x + r * a.cos(), center.y + r * a.sin(), center.z);
+    let at = |a: f64, r: f64| {
+        let (u, v) = (r * a.cos(), r * a.sin());
+        match plane {
+            1 => KPoint::new(center.x + u, center.y, center.z + v),
+            2 => KPoint::new(center.x, center.y + u, center.z + v),
+            _ => KPoint::new(center.x + u, center.y + v, center.z),
+        }
+    };
     let mut pts = vec![at(start, radius)];
     let mut wts = vec![1.0];
     for i in 0..narcs {
@@ -179,7 +193,7 @@ pub fn register(c: &mut Catalog) {
             "arc_curve",
             "Arc",
             "curves",
-            "An exact circular arc in the XY plane, counter-clockwise from the start angle to the end angle (degrees). A sweep of 360 makes a full circle.",
+            "An exact circular arc, in the XY plane unless the plane input says XZ or YZ, counter-clockwise from the start angle to the end angle (degrees). A sweep of 360 makes a full circle.",
             &[
                 "circle",
                 "arc",
@@ -201,6 +215,12 @@ pub fn register(c: &mut Catalog) {
                     "End angle in degrees, more than the start",
                 )
                 .with_default(Value::Number(90.0)),
+                PortSpec::new(
+                    "plane",
+                    Number,
+                    "Which plane it lies in: 0 = XY (flat), 1 = XZ, 2 = YZ",
+                )
+                .with_default(Value::Number(0.0)),
             ],
             vec![PortSpec::new("curve", Curve, "The arc")],
         ),
@@ -217,7 +237,11 @@ pub fn register(c: &mut Catalog) {
                         .into(),
                 );
             }
-            Ok(vec![vec![from_nurbs(&arc(center, r, a, b)?)]])
+            let plane = whole(num(&args[4])?, "plane")?;
+            if !(0..=2).contains(&plane) {
+                return Err(format!("plane must be 0 (XY), 1 (XZ) or 2 (YZ), got {plane}").into());
+            }
+            Ok(vec![vec![from_nurbs(&arc(center, r, a, b, plane)?)]])
         },
     );
     add(

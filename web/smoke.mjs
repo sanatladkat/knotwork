@@ -164,6 +164,18 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   }
 }
 
+// solids: the donut, a circle drawn in the XZ plane and spun round the Z axis (Pappus: 2 pi R times the polygon area)
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.donut, show: "all" });
+  check("donut runs", r.ok);
+  if (r.ok) {
+    const vol = Object.values(r.data.outputs.size.volume)[0][0];
+    const n = 64, R = 12, m = 4, turn = 270 / 360;
+    const want = 2 * Math.PI * R * ((n / 2) * m * m * Math.sin((2 * Math.PI) / n)) * turn;
+    check(`donut volume ${vol.toFixed(2)} matches ${want.toFixed(2)}`, Math.abs(vol - want) / want < 0.005);
+  }
+}
+
 // trees: a grid cut into rows, then flipped into columns
 {
   const r = k.tool("run_graph", { graph: EXAMPLES.grid_net, show: "all" });
