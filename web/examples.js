@@ -248,6 +248,34 @@ export const EXAMPLES = {
     ],
   },
 
+  washer: {
+    nodes: [
+      { id: "outer_radius", component: "number", inputs: { value: 12 } },
+      { id: "hole_radius", component: "number", inputs: { value: 4 } },
+      { id: "thickness", component: "number", inputs: { value: 3 } },
+      { id: "smoothness", component: "number", inputs: { value: 48 } },
+      { id: "rim", component: "arc_curve", inputs: { end_angle: 360 } },
+      { id: "rim_points", component: "curve_outline" },
+      { id: "disc", component: "solid_extrude" },
+      { id: "hole_height", component: "add", inputs: { b: 2 } },
+      { id: "hole_cutter", component: "solid_cylinder" },
+      { id: "hole_low", component: "vector", inputs: { x: 0, y: 0, z: -1 } },
+      { id: "hole", component: "solid_move" },
+      { id: "washer", component: "solid_difference" },
+      { id: "size", component: "solid_volume" },
+    ],
+    wires: [
+      { from: "outer_radius.value", to: "rim.radius" },
+      { from: "rim.curve", to: "rim_points.curve" }, { from: "smoothness.value", to: "rim_points.count" },
+      { from: "rim_points.outline", to: "disc.outline" }, { from: "thickness.value", to: "disc.height" },
+      { from: "thickness.value", to: "hole_height.a" },
+      { from: "hole_radius.value", to: "hole_cutter.radius" }, { from: "hole_height.result", to: "hole_cutter.height" },
+      { from: "hole_cutter.solid", to: "hole.solid" }, { from: "hole_low.vector", to: "hole.by" },
+      { from: "disc.solid", to: "washer.a" }, { from: "hole.solid", to: "washer.b" },
+      { from: "washer.solid", to: "size.solid" },
+    ],
+  },
+
   sign_plate: {
     nodes: [
       { id: "width", component: "number", inputs: { value: 80 } },
@@ -390,7 +418,7 @@ EXAMPLES.flat_pack_box = {
 export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], grid_net: ["row_curves", "column_curves"] };
+export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], grid_net: ["row_curves", "column_curves"] };
 
 // Opening camera for examples that look better from the side.
-export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 } };
+export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 } };

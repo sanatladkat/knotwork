@@ -313,6 +313,51 @@ pub fn register(c: &mut Catalog) {
     add(
         c,
         spec(
+            "curve_outline",
+            "Curve To Outline",
+            "curves",
+            "Turns a curve into a ring of points spaced evenly along it, ready to feed extrude or revolve as their outline. A closed curve (a full circle, say) gives exactly count points. An open curve gives count + 1 points, and the outline closes with a straight edge from its end back to its start. More points follow the curve more closely: the solid has a flat facet for every point.",
+            &[
+                "curve to polygon",
+                "round outline",
+                "circle to solid",
+                "profile from curve",
+                "smooth outline",
+                "sample curve",
+                "curve to points",
+                "extrude a circle",
+            ],
+            vec![
+                PortSpec::new("curve", Curve, "The curve to turn into an outline"),
+                PortSpec::new("count", Number, "Points around it (whole, 3 to 2000)")
+                    .with_default(Value::Number(96.0)),
+            ],
+            vec![PortSpec::new(
+                "outline",
+                Point,
+                "The points, in order along the curve",
+            )],
+        ),
+        |args| {
+            let c = curve(&args[0])?;
+            let n = whole(num(&args[1])?, "count")?;
+            if !(3..=2000).contains(&n) {
+                return Err(format!("count must be from 3 to 2000, got {n}").into());
+            }
+            let table = length_table(&c);
+            let total = table[table.len() - 1].1;
+            let at = |i: i64| {
+                let u = param_at_length(&table, total * i as f64 / n as f64);
+                fp(c.evaluate(u))
+            };
+            let closed = at(0).distance_to(&at(n)) < 1e-9 * total.max(1.0);
+            let last = if closed { n - 1 } else { n };
+            Ok(vec![(0..=last).map(|i| Value::Point(at(i))).collect()])
+        },
+    );
+    add(
+        c,
+        spec(
             "closest_point_on_curve",
             "Closest Point On Curve",
             "curves",
