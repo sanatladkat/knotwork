@@ -95,14 +95,29 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   check("sum runs once per branch (3, 7, 5)", r.ok && JSON.stringify(Object.values(r.data.outputs.s.total).flat()) === "[3,7,5]");
 }
 
-// solids: the bracket example, volume worked out by hand
+// solids: the bracket example. Its volume has a closed form for ANY slider values, because the plate is sized
+// round the post and the hole so they never overlap. If they did overlap the union volume would come out smaller.
 {
-  const r = k.tool("run_graph", { graph: EXAMPLES.bracket, show: "all" });
+  const bracketVolume = (v) => {
+    const g = structuredClone(EXAMPLES.bracket);
+    for (const [id, val] of Object.entries(v)) g.nodes.find((n) => n.id === id).inputs.value = val;
+    const r = k.tool("run_graph", { graph: g, show: "all" });
+    return { r, vol: r.ok ? Object.values(r.data.outputs.size.volume)[0][0] : NaN };
+  };
+  const expected = (v) => {
+    const x = 2 * v.post_radius + 2 * v.hole_radius + v.extra_length + 18, y = 2 * (v.post_radius + v.hole_radius) + v.extra_depth;
+    return x * y * v.thickness - Math.PI * v.hole_radius ** 2 * v.thickness + Math.PI * v.post_radius ** 2 * v.post_height;
+  };
+  const base = { extra_length: 30, extra_depth: 10, thickness: 6, hole_radius: 7, post_radius: 5, post_height: 25 };
+  const cases = [base, { ...base, extra_length: 0, extra_depth: 0 }, { ...base, hole_radius: 21, post_radius: 15, extra_length: 0, extra_depth: 0 },
+    { ...base, hole_radius: 1, post_radius: 15, extra_length: 0 }, { ...base, hole_radius: 21, post_radius: 1, extra_depth: 0 }, { ...base, thickness: 18, post_height: 75 }];
+  const r = bracketVolume(base).r;
   check("bracket runs", r.ok);
+  for (const c of cases) {
+    const { vol } = bracketVolume(c), want = expected(c);
+    check(`bracket volume ${vol.toFixed(1)} matches ${want.toFixed(1)} for ${JSON.stringify(c).slice(1, 70)}`, Math.abs(vol - want) / want < 0.003);
+  }
   if (r.ok) {
-    const vol = Object.values(r.data.outputs.size.volume)[0][0];
-    const want = 60 * 40 * 6 - Math.PI * 49 * 6 + Math.PI * 25 * 25;
-    check(`bracket volume ${vol.toFixed(2)} matches ${want.toFixed(2)}`, Math.abs(vol - want) < 0.5);
     const g = collect({ bracket: r.data.outputs.bracket });
     check("a solid is collected for drawing", g.solids.length === 1);
     const m = k.solidMesh(g.solids[0].recipe);
