@@ -107,6 +107,47 @@ const view = { yaw: -0.7, pitch: 1.0, zoom: 1 };
 let geometry = { points: [], lines: [], solids: [], surfaces: [] };
 const meshCache = new Map();
 function meshOf(recipe, kind = "solid") { const key = kind + JSON.stringify(recipe); if (!meshCache.has(key)) { if (meshCache.size > 40) meshCache.clear(); meshCache.set(key, kind === "solid" ? k.solidMesh(recipe) : k.surfaceMesh(recipe)); } return meshCache.get(key); }
+// Drawing sorts triangles back to front, which goes wrong when one huge triangle (a plate's top face) is
+// sorted against small ones. So long triangles are halved until none is long; the shape does not change.
+const refinedCache = new WeakMap();
+function refined(m) {
+  if (!m.positions) return m;
+  if (refinedCache.has(m)) return refinedCache.get(m);
+  const P = Array.from(m.positions), lo = [1e300, 1e300, 1e300], hi = [-1e300, -1e300, -1e300];
+  for (let i = 0; i < P.length; i += 3) for (let d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], P[i + d]); hi[d] = Math.max(hi[d], P[i + d]); }
+  const maxEdge = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 10;
+  const dist = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+  const mid = (a, b) => { P.push((P[a * 3] + P[b * 3]) / 2, (P[a * 3 + 1] + P[b * 3 + 1]) / 2, (P[a * 3 + 2] + P[b * 3 + 2]) / 2); return P.length / 3 - 1; };
+  const out = [], stack = [];
+  for (let i = m.indices.length - 3; i >= 0; i -= 3) stack.push([m.indices[i], m.indices[i + 1], m.indices[i + 2]]);
+  while (stack.length) {
+    const [a, b, c] = stack.pop(), ab = dist(a, b), bc = dist(b, c), ca = dist(c, a), longest = Math.max(ab, bc, ca);
+    if (longest <= maxEdge || out.length > 240000) { out.push(a, b, c); continue; }
+    if (longest === ab) { const n = mid(a, b); stack.push([a, n, c], [n, b, c]); }
+    else if (longest === bc) { const n = mid(b, c); stack.push([a, b, n], [a, n, c]); }
+    else { const n = mid(c, a); stack.push([a, b, n], [n, b, c]); }
+  }
+  const r = { positions: P, indices: out };
+  refinedCache.set(m, r);
+  return r;
+}
+// Per triangle, the corner points, the middle point and the brightness. None of these change when the view turns,
+// so they are worked out once per mesh and only the depth is recomputed for each frame.
+const trisCache = new WeakMap();
+function trisOf(m0) {
+  if (!m0.positions) return [];
+  if (trisCache.has(m0)) return trisCache.get(m0);
+  const m = refined(m0), out = [];
+  for (let i = 0; i < m.indices.length; i += 3) {
+    const v = [0, 1, 2].map((j) => { const q = m.indices[i + j] * 3; return [m.positions[q], m.positions[q + 1], m.positions[q + 2]]; });
+    const e1 = v[1].map((x, d) => x - v[0][d]), e2 = v[2].map((x, d) => x - v[0][d]);
+    let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    out.push({ v, n: [nx, ny, nz], mid: v[0].map((x, d) => (x + v[1][d] + v[2][d]) / 3), light: 0.3 + 0.7 * Math.abs(nx * -0.35 + ny * -0.45 + nz * 0.82) });
+  }
+  trisCache.set(m0, out);
+  return out;
+}
 const allMeshes = () => [...geometry.solids.map((s) => meshOf(s.recipe)), ...geometry.surfaces.map((s) => meshOf(s.data, "surface"))];
 let graph = null;
 let visibility = {};          // node id -> true/false; absent means "show only if nothing uses its output"
@@ -296,20 +337,18 @@ function draw() {
   seg([0, 0, 0], [axis, 0, 0], "#d9534f", 1.5); seg([0, 0, 0], [0, axis, 0], "#3d9970", 1.5); seg([0, 0, 0], [0, 0, axis], "#1d5fd1", 1.5);
   // solids: depth-sorted triangles, lit from a fixed direction
   const tris = [];
-  for (const m of allMeshes()) {
-    if (!m.positions) continue;
-    for (let i = 0; i < m.indices.length; i += 3) {
-      const v = [0, 1, 2].map((j) => { const q = m.indices[i + j] * 3; return [m.positions[q], m.positions[q + 1], m.positions[q + 2]]; });
-      const e1 = v[1].map((x, d) => x - v[0][d]), e2 = v[2].map((x, d) => x - v[0][d]);
-      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
-      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      const mid = v[0].map((x, d) => (x + v[1][d] + v[2][d]) / 3);
-      const mx = mid[0] - c[0], my = mid[1] - c[1], mz = mid[2] - c[2];
-      const depth = (mx * sy + my * cy) * cp - mz * sp;   // bigger = farther from the viewer
-      const light = 0.3 + 0.7 * Math.abs(nx * -0.35 + ny * -0.45 + nz * 0.82);
-      tris.push({ v, depth, light });
+  // Closed solids: skip the faces that point away from the viewer. They are hidden anyway, and they are what the
+  // back-to-front sort gets wrong. Open surfaces are seen from both sides, so every face is kept.
+  const toViewer = [-sy * cp, -cy * cp, sp];
+  const addTris = (m, closed) => {
+    for (const t of trisOf(m)) {
+      if (closed && t.n[0] * toViewer[0] + t.n[1] * toViewer[1] + t.n[2] * toViewer[2] <= 0) continue;
+      const mx = t.mid[0] - c[0], my = t.mid[1] - c[1], mz = t.mid[2] - c[2];
+      tris.push({ v: t.v, light: t.light, depth: (mx * sy + my * cy) * cp - mz * sp });   // bigger depth = farther from the viewer
     }
-  }
+  };
+  geometry.solids.forEach((s) => addTris(meshOf(s.recipe), true));
+  geometry.surfaces.forEach((s) => addTris(meshOf(s.data, "surface"), false));
   tris.sort((a, b) => b.depth - a.depth);
   for (const t of tris) {
     const q = t.v.map(P); const g = Math.round(150 + 90 * t.light);
