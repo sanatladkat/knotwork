@@ -7,6 +7,16 @@ use knotwork_core::{
     ValueType::{Any, Bool, Number},
 };
 
+fn same(a: &Value, b: &Value, tol: f64) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => (x - y).abs() <= tol,
+        (Value::Point(p), Value::Point(q)) | (Value::Vector(p), Value::Vector(q)) => {
+            p.distance_to(q) <= tol
+        }
+        _ => a == b,
+    }
+}
+
 fn numbers_in() -> PortSpec {
     PortSpec::new("values", Number, "The list of numbers").as_list()
 }
@@ -67,6 +77,96 @@ pub fn register(c: &mut Catalog) {
             let mut n = numbers(args[0])?;
             n.sort_by(|a, b| a.partial_cmp(b).expect("numbers are finite"));
             Ok(vec![n.into_iter().map(Value::Number).collect()])
+        },
+    );
+
+    add_branch(
+        c,
+        spec(
+            "sort_by_key",
+            "Sort By Key",
+            "lists",
+            "Puts the items of a list in order of a second list of numbers (the keys), smallest key first. Use it to sort anything, not just numbers: curves by length, points by distance. Needs exactly one key per item; equal keys keep their original order.",
+            &[
+                "order by",
+                "rank by",
+                "sort curves by length",
+                "sort points by distance",
+                "sort with keys",
+                "arrange by value",
+                "sort items",
+            ],
+            vec![
+                PortSpec::new("values", Any, "The items to put in order").as_list(),
+                PortSpec::new("keys", Number, "One number per item, to sort by").as_list(),
+            ],
+            vec![
+                PortSpec::new("values", Any, "The items, in order"),
+                PortSpec::new("keys", Number, "The keys, in the same order"),
+            ],
+        ),
+        |args| {
+            let keys = numbers(args[1])?;
+            if keys.len() != args[0].len() {
+                return Err(format!(
+                    "there must be one key per item: {} items but {} keys",
+                    args[0].len(),
+                    keys.len()
+                )
+                .into());
+            }
+            let mut order: Vec<usize> = (0..keys.len()).collect();
+            order.sort_by(|&a, &b| keys[a].partial_cmp(&keys[b]).expect("keys are finite"));
+            Ok(vec![
+                order.iter().map(|&i| args[0][i].clone()).collect(),
+                order.iter().map(|&i| Value::Number(keys[i])).collect(),
+            ])
+        },
+    );
+
+    add_branch(
+        c,
+        spec(
+            "dedupe",
+            "Remove Duplicates",
+            "lists",
+            "Removes repeated items from a list, keeping the first of each and the original order. Numbers and points count as the same when they are within the tolerance of each other; anything else must match exactly. The second output says how many were removed.",
+            &[
+                "unique",
+                "remove duplicate points",
+                "remove repeated",
+                "distinct",
+                "cull duplicates",
+                "no repeats",
+                "remove duplicate",
+            ],
+            vec![
+                PortSpec::new("values", Any, "The list to clean").as_list(),
+                PortSpec::new(
+                    "tolerance",
+                    Number,
+                    "How close counts as the same (numbers and points)",
+                )
+                .with_default(Value::Number(1e-6)),
+            ],
+            vec![
+                PortSpec::new("values", Any, "The list without repeats"),
+                PortSpec::new("removed", Number, "How many items were removed"),
+            ],
+        ),
+        |args| {
+            let tol = num(&args[1][0])?;
+            if !(tol >= 0.0 && tol.is_finite()) {
+                return Err(format!("tolerance must be 0 or more, got {tol}").into());
+            }
+            let mut kept: Vec<Value> = Vec::new();
+            for v in args[0] {
+                if !kept.iter().any(|k| same(k, v, tol)) {
+                    kept.push(v.clone());
+                }
+            }
+            let removed = (args[0].len() - kept.len()) as f64;
+            Ok(vec![kept, vec![Value::Number(removed)]])
         },
     );
 

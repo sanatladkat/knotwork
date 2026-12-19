@@ -57,7 +57,7 @@ fn every_component_is_documented() {
     // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
     assert_eq!(
         cat.len(),
-        89,
+        94,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {

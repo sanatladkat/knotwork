@@ -297,6 +297,23 @@ export const EXAMPLES = {
     ],
   },
 
+  coil: {
+    nodes: [
+      { id: "start_radius", component: "number", inputs: { value: 2 } },
+      { id: "end_radius", component: "number", inputs: { value: 16 } },
+      { id: "turns", component: "number", inputs: { value: 4 } },
+      { id: "height", component: "number", inputs: { value: 0 } },
+      { id: "beads", component: "number", inputs: { value: 60 } },
+      { id: "spiral", component: "spiral_curve" },
+      { id: "dots", component: "divide_curve" },
+    ],
+    wires: [
+      { from: "start_radius.value", to: "spiral.start_radius" }, { from: "end_radius.value", to: "spiral.end_radius" },
+      { from: "turns.value", to: "spiral.turns" }, { from: "height.value", to: "spiral.height" },
+      { from: "spiral.curve", to: "dots.curve" }, { from: "beads.value", to: "dots.count" },
+    ],
+  },
+
   sign_plate: {
     nodes: [
       { id: "width", component: "number", inputs: { value: 80 } },
@@ -439,7 +456,7 @@ EXAMPLES.flat_pack_box = {
 export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], grid_net: ["row_curves", "column_curves"] };
+export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], coil: ["spiral", "dots"], grid_net: ["row_curves", "column_curves"] };
 
 // Opening camera for examples that look better from the side.
-export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 }, donut: { yaw: -0.5, pitch: 0.8 } };
+export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 }, donut: { yaw: -0.5, pitch: 0.8 }, coil: { yaw: -0.5, pitch: 0.9 } };

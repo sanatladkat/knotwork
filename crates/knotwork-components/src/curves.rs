@@ -337,6 +337,74 @@ pub fn register(c: &mut Catalog) {
     add(
         c,
         spec(
+            "spiral_curve",
+            "Spiral",
+            "curves",
+            "A smooth spiral that winds out from a start radius to an end radius over a number of turns, counter-clockwise around the centre in the XY plane. Give it a height to lift it as it winds, which makes a helix or a cone-shaped coil. The spacing between turns is even.",
+            &[
+                "helix",
+                "coil",
+                "spring",
+                "archimedean spiral",
+                "winding curve",
+                "volute",
+                "screw thread",
+                "spiral staircase path",
+            ],
+            vec![
+                PortSpec::new("center", Point, "Centre of the spiral")
+                    .with_default(Value::Point(Point3::new(0.0, 0.0, 0.0))),
+                PortSpec::new("start_radius", Number, "Radius at the start (0 or more)")
+                    .with_default(Value::Number(1.0)),
+                PortSpec::new("end_radius", Number, "Radius at the end")
+                    .with_default(Value::Number(10.0)),
+                PortSpec::new("turns", Number, "How many times it goes round (0.25 to 50)")
+                    .with_default(Value::Number(4.0)),
+                PortSpec::new(
+                    "height",
+                    Number,
+                    "How far it rises along Z over the whole spiral (0 for flat)",
+                )
+                .with_default(Value::Number(0.0)),
+            ],
+            vec![PortSpec::new("curve", Curve, "The spiral")],
+        ),
+        |args| {
+            let center = point(&args[0])?;
+            let (r0, r1) = (num(&args[1])?, num(&args[2])?);
+            let (turns, height) = (num(&args[3])?, num(&args[4])?);
+            if !(r0 >= 0.0 && r1 >= 0.0 && r0.is_finite() && r1.is_finite()) {
+                return Err(format!("radii must be 0 or more, got {r0} and {r1}").into());
+            }
+            if r0 == 0.0 && r1 == 0.0 {
+                return Err("a spiral needs a start or an end radius above 0".into());
+            }
+            if !(0.25..=50.0).contains(&turns) {
+                return Err(format!("turns must be from 0.25 to 50, got {turns}").into());
+            }
+            if !height.is_finite() {
+                return Err("height must be a number".into());
+            }
+            let n = ((turns * 24.0).ceil() as usize).max(6);
+            let pts: Vec<KPoint> = (0..=n)
+                .map(|i| {
+                    let f = i as f64 / n as f64;
+                    let a = f * turns * std::f64::consts::TAU;
+                    let r = r0 + (r1 - r0) * f;
+                    KPoint::new(
+                        center.x + r * a.cos(),
+                        center.y + r * a.sin(),
+                        center.z + height * f,
+                    )
+                })
+                .collect();
+            let n = interpolate(&pts, 3).map_err(|e| err("spiral", e))?;
+            Ok(vec![vec![from_nurbs(&n)]])
+        },
+    );
+    add(
+        c,
+        spec(
             "curve_outline",
             "Curve To Outline",
             "curves",

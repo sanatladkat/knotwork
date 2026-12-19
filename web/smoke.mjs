@@ -176,6 +176,16 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   }
 }
 
+// the coil: a spiral with beads spaced evenly along it
+{
+  const r = k.tool("run_graph", { graph: EXAMPLES.coil, show: "all" });
+  check("coil runs", r.ok);
+  if (r.ok) {
+    const g = collect({ spiral: r.data.outputs.spiral, dots: r.data.outputs.dots });
+    check("coil draws a curve and 61 beads", g.lines.some((l) => l.curve) && g.points.length === 61);
+  }
+}
+
 // trees: a grid cut into rows, then flipped into columns
 {
   const r = k.tool("run_graph", { graph: EXAMPLES.grid_net, show: "all" });
@@ -203,7 +213,7 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
   const p = buildPrompt(k, "a ring of 12 points");
-  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 89);
+  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z_]+\(.*\) -> /.test(l)).length === 94);
   check("prompt stays small enough to paste (under 24k characters)", p.length < 24000);
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");

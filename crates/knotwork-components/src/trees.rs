@@ -146,4 +146,84 @@ pub fn register(c: &mut Catalog) {
             Ok(vec![out])
         },
     );
+    add_tree(
+        c,
+        spec(
+            "clean_tree",
+            "Clean Tree",
+            "trees",
+            "Removes the empty branches of a tree, so later components do not run on, or fail on, branches with no items. Branches that hold items are left exactly as they are. A filter that kept no items from some branch is the usual source of empty branches.",
+            &[
+                "remove empty branches",
+                "prune tree",
+                "delete empty",
+                "tidy tree",
+                "drop empty lists",
+                "clean empty",
+            ],
+            vec![PortSpec::new("values", Any, "The tree to clean")],
+            vec![PortSpec::new(
+                "values",
+                Any,
+                "The tree without empty branches",
+            )],
+        ),
+        |inputs| {
+            let mut out = Tree::new();
+            for (path, items) in inputs[0].branches() {
+                if !items.is_empty() {
+                    out.extend(path, items.iter().cloned());
+                }
+            }
+            Ok(vec![out])
+        },
+    );
+
+    add_tree(
+        c,
+        spec(
+            "tree_branch",
+            "Tree Branch",
+            "trees",
+            "Picks one branch out of a tree by its position (0 is the first branch, in path order) and returns it as a branch of its own. Use it to take one row of a grid that partition made, or one column after flip. The error names how many branches there are.",
+            &[
+                "pick branch",
+                "get branch",
+                "one row",
+                "one column",
+                "extract branch",
+                "select branch",
+                "split tree",
+            ],
+            vec![
+                PortSpec::new("values", Any, "The tree to pick from"),
+                PortSpec::new("index", Number, "Which branch: 0 is the first")
+                    .with_default(Value::Number(0.0)),
+            ],
+            vec![PortSpec::new("values", Any, "The chosen branch")],
+        ),
+        |inputs| {
+            let idx_items: Vec<&Value> = inputs[1].branches().values().flatten().collect();
+            if idx_items.len() != 1 {
+                return Err(format!("index takes one number, got {}", idx_items.len()).into());
+            }
+            let idx = whole(num(idx_items[0])?, "index")?;
+            let n = inputs[0].branch_count();
+            if idx < 0 || idx as usize >= n {
+                return Err(format!(
+                    "index {idx} is out of range: the tree has {n} branch{}",
+                    if n == 1 { "" } else { "es" }
+                )
+                .into());
+            }
+            let (_, items) = inputs[0]
+                .branches()
+                .iter()
+                .nth(idx as usize)
+                .expect("index checked");
+            let mut out = Tree::new();
+            out.extend(&Path::root(), items.iter().cloned());
+            Ok(vec![out])
+        },
+    );
 }
