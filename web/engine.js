@@ -7,7 +7,12 @@ const META = {
 };
 
 export async function load(source) {
-  const bytes = typeof source === "string" ? await (await fetch(source)).arrayBuffer() : source;
+  let bytes = source;
+  if (typeof source === "string") {
+    const res = await fetch(source);
+    if (!res.ok) throw new Error(`could not download ${source} (${res.status})`);
+    bytes = await res.arrayBuffer();
+  }
   const { instance } = await WebAssembly.instantiate(bytes, {});
   const x = instance.exports;
   const enc = new TextEncoder();
@@ -95,7 +100,7 @@ export function toSvg(lines) {
     const pts = closed ? p.slice(0, -1) : p;
     return "M" + pts.map((q) => `${f(q[0] - x0)} ${f(y1 - q[1])}`).join("L") + (closed ? "Z" : "");
   });
-  const w = f(x1 - x0), h = f(y1 - y0);
+  const w = f(Math.max(x1 - x0, 0.1)), h = f(Math.max(y1 - y0, 0.1));   // a straight horizontal or vertical line still needs a visible size
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">\n` +
     `<path fill="none" stroke="#ff0000" stroke-width="0.1" d="${d.join(" ")}"/>\n</svg>\n`;
 }

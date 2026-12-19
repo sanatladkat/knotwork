@@ -143,8 +143,11 @@ pub(crate) fn numbers(list: &[Value]) -> Result<Vec<f64>, ComponentError> {
 
 /// A whole number, checked so that fractions are rejected instead of silently rounded.
 pub(crate) fn whole(n: f64, what: &str) -> Result<i64, ComponentError> {
-    if n.fract() != 0.0 || n.abs() > 1e9 {
+    if n.fract() != 0.0 {
         return Err(format!("{what} must be a whole number, got {n}").into());
+    }
+    if n.abs() > 1e9 {
+        return Err(format!("{what} is too large: the limit is 1000000000, got {n}").into());
     }
     Ok(n as i64)
 }

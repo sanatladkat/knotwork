@@ -136,6 +136,12 @@ pub fn register(c: &mut Catalog) {
             if !(finger > 0.0 && finger.is_finite()) {
                 return Err("finger must be a positive length".into());
             }
+            if w / finger > 10_000.0 || h / finger > 10_000.0 {
+                return Err(format!(
+                    "finger {finger} is too small for these panels: an edge would need more than 10000 fingers"
+                )
+                .into());
+            }
             if !(depth >= 0.0 && depth.is_finite()) {
                 return Err("depth must be zero or more".into());
             }

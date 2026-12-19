@@ -1,6 +1,6 @@
 # Roadmap
 
-Each stage should be finished and tested before the next one starts.
+The stages are a rough order, not a gate: items are ticked only when they are done and tested, and later stages may start while earlier ones still have open items.
 
 ## Stage 1: engine (done)
 - [x] Typed values, data trees with paths, list matching
@@ -56,7 +56,7 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 - **Compatibility.** Importing graphs from other visual programming tools is not planned until the engine is stable.
 
 ## Fabrication
-- [x] `finger_rectangle`: finger-jointed panels for boxes cut from sheet, with a lid and a kerf setting; SVG download in millimetres
+- [x] `finger_rectangle`: finger-jointed panels for boxes cut from sheet. The flat-pack box example adds a lid and a kerf setting. SVG download in millimetres
 - [ ] Text and engraving (needs font outlines)
 - [ ] Slots and hinges
 - [ ] Nesting several parts onto a sheet

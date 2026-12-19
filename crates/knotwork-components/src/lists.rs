@@ -75,7 +75,7 @@ pub fn register(c: &mut Catalog) {
         ),
         |args| {
             let mut n = numbers(args[0])?;
-            n.sort_by(|a, b| a.partial_cmp(b).expect("numbers are finite"));
+            n.sort_by(|a, b| a.total_cmp(b));
             Ok(vec![n.into_iter().map(Value::Number).collect()])
         },
     );
@@ -116,7 +116,7 @@ pub fn register(c: &mut Catalog) {
                 .into());
             }
             let mut order: Vec<usize> = (0..keys.len()).collect();
-            order.sort_by(|&a, &b| keys[a].partial_cmp(&keys[b]).expect("keys are finite"));
+            order.sort_by(|&a, &b| keys[a].total_cmp(&keys[b]));
             Ok(vec![
                 order.iter().map(|&i| args[0][i].clone()).collect(),
                 order.iter().map(|&i| Value::Number(keys[i])).collect(),
@@ -130,7 +130,7 @@ pub fn register(c: &mut Catalog) {
             "dedupe",
             "Remove Duplicates",
             "lists",
-            "Removes repeated items from a list, keeping the first of each and the original order. Numbers and points count as the same when they are within the tolerance of each other; anything else must match exactly. The second output says how many were removed.",
+            "Removes repeated items from a list, keeping the first of each and the original order. Numbers, points and vectors count as the same when they are within the tolerance of each other; anything else must match exactly. The second output says how many were removed.",
             &[
                 "unique",
                 "remove duplicate points",

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Knotwork: live demo</title>
 <style>
-  :root { --bg:#fafaf8; --card:#fff; --ink:#1d1d1b; --mute:#6b6b66; --line:#d9d9d3; --accent:#1d5fd1; --err:#b3261e; --errbg:#fdecea; --ok:#2e7d32; }
+  :root { --bg:#fafaf8; --card:#fff; --ink:#1d1d1b; --mute:#6b6b66; --line:#d9d9d3; --accent:#1d5fd1; --err:#b3261e; --bad:#b3261e; --errbg:#fdecea; --ok:#2e7d32; }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui, sans-serif; color:var(--ink); background:var(--bg); height:100vh; display:grid; grid-template-columns: 400px 1fr; }
   aside { border-right:1px solid var(--line); padding:14px; overflow:auto; display:flex; flex-direction:column; gap:14px; }
@@ -68,24 +68,24 @@
   </div>
   <div class="pin"><h2>Example</h2><select id="example"></select><h2 style="margin-top:10px">Sliders</h2><div id="sliders"></div></div>
   <div><h2>Add a component</h2>
-    <input id="q" type="search" placeholder="what do you want to do? e.g. divide evenly">
+    <input id="q" type="search" aria-label="Search for a component" placeholder="what do you want to do? e.g. divide evenly">
     <ul id="hits"></ul>
   </div>
   <div><h2>Nodes</h2><div id="nodes"></div></div>
   <div><h2>Describe it</h2>
     <p class="note">Say what you want. Copy the prompt into any AI assistant, then paste its answer back. The engine checks the answer and tells you exactly what is wrong.</p>
-    <textarea id="ask" rows="3" spellcheck="false" placeholder="e.g. a sunflower spiral of 200 points, with a slider for the count"></textarea>
+    <textarea id="ask" aria-label="What you want to build" rows="3" spellcheck="false" placeholder="e.g. a sunflower spiral of 200 points, with a slider for the count"></textarea>
     <p class="note"><button id="askCopy">1. Copy prompt</button></p>
-    <textarea id="reply" rows="3" spellcheck="false" placeholder="2. Paste the assistant's answer here"></textarea>
+    <textarea id="reply" aria-label="The assistant's answer" rows="3" spellcheck="false" placeholder="2. Paste the assistant's answer here"></textarea>
     <p class="note"><button id="replyLoad">3. Load it</button> <button id="fixCopy" style="display:none">Copy fix request</button> <span id="askMsg"></span></p>
   </div>
   <details><summary>Graph as JSON (advanced)</summary>
-    <textarea id="graph" spellcheck="false"></textarea>
+    <textarea id="graph" aria-label="The graph as JSON" spellcheck="false"></textarea>
     <p class="note">Edit, then click outside the box to apply. <button id="copy">Copy</button></p>
   </details>
 </aside>
 <main>
-  <canvas id="view"></canvas>
+  <canvas id="view" role="img" aria-label="3D view of the model. Drag to rotate, scroll to zoom."></canvas>
   <div id="banner"></div>
   <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
   <div id="tools"><span id="toolmsg"></span><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
@@ -377,7 +377,7 @@ function buildSliders() {
   const box = $("sliders"); box.innerHTML = "";
   for (const n of graph.nodes.filter((n) => n.component === "number")) {
     const v = Number(n.inputs?.value ?? 0), whole = Number.isInteger(v), max = Math.max(10, Math.abs(v) * 3), min = v < 0 ? -max : 0;
-    const input = el("input", { type: "range", min, max, step: whole ? 1 : 0.1, value: v }), out = el("output", { textContent: v });
+    const input = el("input", { type: "range", min, max, step: whole ? 1 : 0.1, value: v, ariaLabel: n.id }), out = el("output", { textContent: v });
     input.oninput = () => { n.inputs = { ...(n.inputs || {}), value: Number(input.value) }; out.textContent = input.value; syncJson(); const f = document.querySelector(`.card[data-id="${CSS.escape(n.id)}"] input[data-port="value"]`); if (f) f.value = input.value; schedule(); };
     box.append(el("div", { className: "slider" }, el("span", { textContent: n.id }), input, out));
   }

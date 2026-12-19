@@ -149,14 +149,7 @@ pub fn score_graph(task: &Task, catalog: &Catalog, text: &str) -> Outcome {
     };
     let ev = match evaluate(&graph, catalog) {
         Ok(ev) => ev,
-        Err(EvalError::UnknownComponent { .. }) => {
-            return Outcome::Hallucinated(
-                evaluate(&graph, catalog)
-                    .err()
-                    .map(|e| e.to_string())
-                    .unwrap_or_default(),
-            );
-        }
+        Err(e @ EvalError::UnknownComponent { .. }) => return Outcome::Hallucinated(e.to_string()),
         Err(e) => return Outcome::Invalid(e.to_string()),
     };
     let report = run_to_json(&graph, catalog, &ev, true, usize::MAX);

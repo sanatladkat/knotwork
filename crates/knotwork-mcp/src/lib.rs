@@ -22,8 +22,8 @@ pub const INSTRUCTIONS: &str = "Knotwork builds geometry from a fixed catalog of
 Never invent a component id. Workflow: search_components with a plain description of the task, \
 describe_component to see ports, types and defaults, then write a graph \
 {\"nodes\":[{\"id\",\"component\",\"inputs\":{...}}],\"wires\":[{\"from\":\"node.port\",\"to\":\"node.port\"}]}, \
-check it with validate_graph, and run it with run_graph. Errors name the problem and suggest \
-the nearest real component.";
+check it with validate_graph, and run it with run_graph. Errors name the problem: an unknown component gets the nearest real names, and \
+an unknown port gets the ports that do exist.";
 
 fn ok(id: &Value, mut result: Value, modern: bool) -> Value {
     if modern {

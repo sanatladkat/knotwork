@@ -21,7 +21,7 @@ fn main() {
         _ => {
             eprintln!(
                 "usage:\n  knotwork-bench list <tasks.json>\n  knotwork-bench score <tasks.json> <answers dir>\n\n\
-An answers dir holds one <task id>.json graph per task. The graph's final node must be named \"result\"."
+An answers dir holds one <task id>.json graph per task. The graph must contain a node named \"result\"; its first output is the answer."
             );
             std::process::exit(2);
         }

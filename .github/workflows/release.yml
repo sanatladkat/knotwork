@@ -34,7 +34,9 @@ jobs:
           for bin in knotwork knotwork-mcp; do
             if [ -f "target/release/$bin.exe" ]; then cp "target/release/$bin.exe" "$dir/"; else cp "target/release/$bin" "$dir/"; fi
           done
-          cp README.md "$dir/"
+          cp README.md ROADMAP.md "$dir/"
+          cp -r docs "$dir/"
+          mkdir "$dir/bench" && cp bench/README.md "$dir/bench/"
           cp -r examples "$dir/"
           if [ "${{ matrix.ext }}" = "zip" ]; then 7z a "$dir.zip" "$dir" >/dev/null; else tar czf "$dir.tar.gz" "$dir"; fi
           echo "ASSET=$dir.${{ matrix.ext }}" >> "$GITHUB_ENV"

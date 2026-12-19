@@ -299,7 +299,7 @@ pub fn register(c: &mut Catalog) {
                 PortSpec::new(
                     "angle",
                     Number,
-                    "Angle in radians (use radians to convert degrees)",
+                    "Angle in radians (the radians component converts degrees)",
                 )
                 .with_default(Value::Number(0.0)),
             ],

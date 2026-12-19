@@ -22,6 +22,15 @@ cargo run -p knotwork-bench -- score bench/tasks.json answers/free_text
 cargo run -p knotwork-bench -- score bench/tasks.json answers/catalog
 ```
 
+Run 2 (below) is scored the same way against `bench/tasks_v2.json`, with the answer files in `bench/results_v2/`:
+
+```
+cargo run -p knotwork-bench -- score bench/tasks_v2.json bench/results_v2/catalog
+cargo run -p knotwork-bench -- score bench/tasks_v2.json bench/results_v2/runner_only
+```
+
+The scorer only requires a node with the id `result` and reads its first output port; the "final node" wording above is the instruction the agents were given.
+
 Each answer is put in the first bucket that applies: `missing`, `unreadable` (not a graph file), `hallucinated` (names a component that does not exist), `invalid` (fails validation or the run), `wrong` (runs, wrong values), or `correct`. The first output port of the `result` node is read; its branches are joined in order.
 
 ## Limits
@@ -39,7 +48,7 @@ One run, 16 tasks, one agent per task and arm, the same mid-size model in both a
 | invalid (wrong port names) | 5 | 0 |
 | wrong value | 0 | 0 |
 
-Free text failed mostly by inventing names that look reasonable (`mean`, `max`, `abs`, `divide_curve`, `reverse_list`) or by guessing port names (`list`, `else`, `end`). It never produced a wrong answer from a graph that ran.
+Free text failed mostly by inventing names that look reasonable (`mean`, `max`, `abs`, `divide_curve` (which did not exist yet), `reverse_list`) or by guessing port names (`list`, `else`, `end`). It never produced a wrong answer from a graph that ran.
 
 What this does and does not show:
 - The tasks are basic: one to three components each. They show that an agent cannot guess this catalog's names, which is expected for any new library. They say nothing about harder, real design work.

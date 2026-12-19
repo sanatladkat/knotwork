@@ -64,7 +64,7 @@ fn errors_exit_nonzero_with_a_clear_message() {
 }
 
 #[test]
-fn list_components_example_gives_hand_checked_numbers() {
+fn running_the_polyline_example_gives_hand_checked_numbers() {
     let (ok, out, err) = stdout(
         bin()
             .args(["run"])

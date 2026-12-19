@@ -48,6 +48,9 @@ pub fn register(c: &mut Catalog) {
                     format!("count must be a whole number from 0 to 1000000, got {count}").into(),
                 );
             }
+            if !(start.is_finite() && step.is_finite() && (start + step * count).is_finite()) {
+                return Err("start and step must be finite numbers that do not overflow".into());
+            }
             let items = (0..count as usize)
                 .map(|i| Value::Number(start + step * i as f64))
                 .collect();

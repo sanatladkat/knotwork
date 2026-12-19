@@ -69,7 +69,7 @@ pub struct ComponentSpec {
     pub inputs: Vec<PortSpec>,
     pub outputs: Vec<PortSpec>,
     /// True for components that read whole trees and decide their own output branches
-    /// (graft, flatten, partition). They bypass list matching.
+    /// (graft, flatten, partition, flip, tree branch, clean tree). They bypass list matching.
     pub restructures: bool,
 }
 

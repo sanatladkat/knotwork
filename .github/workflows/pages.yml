@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["web/**", "crates/**", "Cargo.toml", ".github/workflows/pages.yml"]
+    paths: ["web/**", "crates/**", "Cargo.toml", "Cargo.lock", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -35,7 +35,7 @@ jobs:
       - name: every file the pages use is in the published site
         run: |
           missing=0
-          for f in $(grep -ohE "(from |import\\(|src=|poster=|data-src=|href=)[\"']\\.?/?[A-Za-z0-9_./-]+\\.(js|html|mp4|jpg|png|wasm)" _site/*.html _site/*.js | sed -E "s/^[^\"']*[\"']//; s#^\\./##"); do
+          for f in $(grep -ohE "(from |import\\(|src=|poster=|data-src=|href=)[\"']\\.?/?[A-Za-z0-9_./-]+\\.(js|mjs|html|css|json|svg|gif|webp|mp4|jpg|png|wasm)" _site/*.html _site/*.js | sed -E "s/^[^\"']*[\"']//; s#^\\./##"); do
             test -f "_site/$f" || { echo "missing from the published site: $f"; missing=1; }
           done
           exit $missing

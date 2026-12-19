@@ -6,7 +6,7 @@
 
 A small node-graph engine for visual programming, written in Rust and built so that **choosing the right component is not a guess**. It borrows the model of nodes, wires and data trees that Grasshopper made familiar, but it is standalone: it does not use, load or require Rhino or Grasshopper.
 
-> Status: early prototype. It runs graphs of 94 components from a JSON file: math (including trigonometry, remap and clamp), lists and logic that work on any type (including sort by key and remove duplicates), trees (graft, flatten, partition, flip, pick a branch, clean empty branches), vectors (add, scale, dot, cross, normalise, move a point along one), smooth curves (exact arcs in the XY, XZ or YZ plane, spirals and helices, curves through points, length, equal division, closest point, split, offset, turn into an outline for extrude or revolve; by the `brepkit-math` crate), lofted surfaces (a smooth skin through curves, point on surface, grid of points, area), solid bodies (box, cylinder, sphere, extrude or revolve a flat outline, move, union, difference, intersection, volume, bounds; the solid kernel is the `brepkit` crate), and geometry otherwise limited to points, lines and flat polygons (grids, circles, rotate, scale, divide, measure, offset a polygon, finger-jointed panels for sheet-cut boxes). There is an MCP server for agents, a browser demo, and a benchmark with a first result (see `bench/`). There are no meshes yet, surfaces come only from lofting (no trimming, no surface-solid operations), curves are single NURBS curves (no joining, no curve-curve intersection, offsets only for smooth planar curves), and solids come from basic shapes, extruded or revolved straight-edged outlines, and booleans (no fillets, shells or file export), so it cannot do most real Grasshopper-style work. See [ROADMAP.md](ROADMAP.md).
+> Status: early prototype. It runs graphs of 94 components from a JSON file: math (including trigonometry, remap and clamp), lists and logic that work on any type (including sort by key and remove duplicates), trees (graft, flatten, partition, flip, pick a branch, clean empty branches), vectors (add, scale, dot, cross, normalise, move a point along one), smooth curves (exact arcs in the XY, XZ or YZ plane, spirals and helices, curves through points, length, equal division, closest point, split, offset, turn into an outline for extrude or revolve; by the `brepkit-math` crate), lofted surfaces (a smooth skin through curves, point on surface, grid of points, area), solid bodies (box, cylinder, sphere, extrude or revolve a flat outline, move, union, difference, intersection, volume, bounds; the solid kernel is the `brepkit` crate), and geometry otherwise limited to points, lines and flat polygons (grids, circles, rotate, scale, divide, measure, offset a polygon, finger-jointed panels for sheet-cut boxes). There is an MCP server for agents, a browser demo, and a benchmark with two small results (see `bench/`). There are no mesh values yet (a mesh is only made to draw a solid or surface), surfaces come only from lofting (no trimming, no surface-solid operations), curves are single NURBS curves (no joining, no curve-curve intersection, offsets only for smooth planar curves), and solids come from basic shapes, extruded or revolved straight-edged outlines, and booleans (no fillets, shells or file export), so it cannot do most real Grasshopper-style work. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
@@ -44,7 +44,7 @@ cargo run -p knotwork-cli -- run examples/polyline_stats.json
 cargo run -p knotwork-cli -- run examples/filter_points.json
 ```
 
-`examples/hello.json` builds six points along a line and measures each one's distance from the origin:
+`examples/hello.json` builds six points along a line, measures each one's distance from the origin, and draws a line from the origin to each:
 
 ```json
 {
@@ -52,12 +52,15 @@ cargo run -p knotwork-cli -- run examples/filter_points.json
     { "id": "xs", "component": "range", "inputs": { "from": 0, "to": 10, "steps": 5 } },
     { "id": "pt", "component": "construct_point", "inputs": { "y": 3 } },
     { "id": "origin", "component": "construct_point" },
-    { "id": "dist", "component": "distance" }
+    { "id": "dist", "component": "distance" },
+    { "id": "seg", "component": "line" }
   ],
   "wires": [
     { "from": "xs.values", "to": "pt.x" },
     { "from": "pt.point", "to": "dist.a" },
-    { "from": "origin.point", "to": "dist.b" }
+    { "from": "origin.point", "to": "dist.b" },
+    { "from": "origin.point", "to": "seg.start" },
+    { "from": "pt.point", "to": "seg.end" }
   ]
 }
 ```

@@ -1,4 +1,4 @@
-//! stdio transport: one JSON message per line in, one per line out. Logs go to stderr.
+//! stdio transport: one JSON message per line in, one per line out.
 
 use std::io::{BufRead, Write};
 

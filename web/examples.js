@@ -116,7 +116,6 @@ export const EXAMPLES = {
     ],
   },
 
-  // A laser-cut name plate: rounded rectangle with two mounting holes. Download the cut file as SVG.
   bracket: {
     // The plate is sized from the post and the hole, so they can never overlap or run off the edge
     // whatever the sliders say: a 6 mm margin round each, and a 6 mm gap between them.

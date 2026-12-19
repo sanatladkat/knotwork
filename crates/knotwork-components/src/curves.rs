@@ -356,7 +356,7 @@ pub fn register(c: &mut Catalog) {
                     .with_default(Value::Point(Point3::new(0.0, 0.0, 0.0))),
                 PortSpec::new("start_radius", Number, "Radius at the start (0 or more)")
                     .with_default(Value::Number(1.0)),
-                PortSpec::new("end_radius", Number, "Radius at the end")
+                PortSpec::new("end_radius", Number, "Radius at the end (0 or more)")
                     .with_default(Value::Number(10.0)),
                 PortSpec::new("turns", Number, "How many times it goes round (0.25 to 50)")
                     .with_default(Value::Number(4.0)),
@@ -543,6 +543,11 @@ pub fn register(c: &mut Catalog) {
             let d = num(&args[1])?;
             if !d.is_finite() {
                 return Err("distance must be a finite number".into());
+            }
+            let zs = c.control_points().iter().map(|p| p.z());
+            let (zlo, zhi) = zs.fold((f64::MAX, f64::MIN), |(a, b), z| (a.min(z), b.max(z)));
+            if zhi - zlo > 1e-9 * (1.0 + zhi.abs().max(zlo.abs())) {
+                return Err("offset_curve works only on curves lying flat in the XY plane (every point at the same Z)".into());
             }
             let n = 24 + 4 * c.control_points().len();
             let mut pts = Vec::with_capacity(n + 1);

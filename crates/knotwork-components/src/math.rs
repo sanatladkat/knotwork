@@ -5,7 +5,7 @@ fn finite(r: f64) -> Result<f64, ComponentError> {
     if r.is_finite() {
         Ok(r)
     } else {
-        Err("the result is not a finite number".into())
+        Err("the result is not a finite number (the values are too large, or a root of a negative number was taken)".into())
     }
 }
 
@@ -134,7 +134,7 @@ pub fn register(c: &mut Catalog) {
         "minimum",
         "Minimum",
         "The smaller of two numbers.",
-        &["smallest", "lowest", "min", "clamp upper"],
+        &["smallest", "lowest", "min", "lesser of two"],
         0.0,
         |a, b| Ok(a.min(b)),
     );
@@ -143,7 +143,7 @@ pub fn register(c: &mut Catalog) {
         "maximum",
         "Maximum",
         "The larger of two numbers.",
-        &["largest", "highest", "max", "clamp lower"],
+        &["largest", "highest", "max", "greater of two"],
         0.0,
         |a, b| Ok(a.max(b)),
     );
