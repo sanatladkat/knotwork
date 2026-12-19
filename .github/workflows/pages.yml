@@ -30,7 +30,14 @@ jobs:
       - run: node web/smoke.mjs
       - run: |
           mkdir _site
-          cp web/index.html web/engine.js web/examples.js web/knotwork.wasm _site/
+          cp web/*.html web/*.js web/*.wasm _site/
+      - name: every file the pages import is in the published site
+        run: |
+          missing=0
+          for f in $(grep -ohE "(from |import\()[\"']\./[^\"']+" _site/*.html _site/*.js | sed -E "s/.*[\"']\.\///"); do
+            test -f "_site/$f" || { echo "missing from the published site: $f"; missing=1; }
+          done
+          exit $missing
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
