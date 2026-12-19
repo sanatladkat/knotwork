@@ -217,7 +217,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "knotwork-bench"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "knotwork-components",
  "knotwork-core",
@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "knotwork-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "knotwork-components",
  "knotwork-core",
@@ -235,7 +235,7 @@ dependencies = [
 
 [[package]]
 name = "knotwork-components"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "brepkit-math",
  "brepkit-operations",
@@ -247,7 +247,7 @@ dependencies = [
 
 [[package]]
 name = "knotwork-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -255,7 +255,7 @@ dependencies = [
 
 [[package]]
 name = "knotwork-mcp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "knotwork-components",
  "knotwork-core",
@@ -264,7 +264,7 @@ dependencies = [
 
 [[package]]
 name = "knotwork-wasm"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "knotwork-components",
  "knotwork-core",

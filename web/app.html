@@ -549,6 +549,11 @@ $("q").oninput = () => {
 };
 
 if (!(await openShared())) { setGraph(structuredClone(EXAMPLES.fan)); if (sharedFailed) showError("That link could not be opened. It may be cut off, so the first example is shown instead."); }
+// A slow turntable, for embeds and demos: add spin=1 to the address (after the # or after the ?).
+if (new URLSearchParams(location.search).has("spin") || new URLSearchParams(location.hash.slice(1)).has("spin")) {
+  const turn = () => { if (!drag) { view.yaw += 0.005; draw(); } requestAnimationFrame(turn); };
+  requestAnimationFrame(turn);
+}
 </script>
 </body>
 </html>

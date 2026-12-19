@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use knotwork in your work, please cite it as below."
+title: "knotwork: a standalone node-graph engine with a self-describing component catalog"
+type: software
+version: 0.3.0
+date-released: 2026-12-19
+authors:
+  - family-names: Ladkat
+    given-names: Sanat
+repository-code: "https://github.com/sanatladkat/knotwork"
+url: "https://sanatladkat.github.io/knotwork/"
+keywords:
+  - node graph
+  - visual programming
+  - parametric design
+  - rust
+  - webassembly
