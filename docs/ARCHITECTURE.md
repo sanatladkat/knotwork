@@ -55,7 +55,7 @@ A JSON array is a list of items. On a fixed `point` port, an array of three numb
 
 ## The browser build
 
-`web/index.html` is the landing page; `web/app.html` is the demo. The demo loads `knotwork.wasm` through `engine.js`, runs the same tools an agent uses, and draws on a canvas: lines and points directly, solids and surfaces as depth-sorted triangles (faces pointing away from the viewer are skipped on closed solids). A share link holds the whole graph and the list of drawn nodes in the address (`#g=...&show=...`). Adding `&embed=1` hides everything except the sliders and the picture, for use in an iframe.
+`web/index.html` is the landing page; `web/app.html` is the demo. The demo loads `knotwork.wasm` through `engine.js`, runs the same tools an agent uses, and draws on a canvas: lines and points directly, solids and surfaces with WebGL, which sorts by depth for every pixel (browsers without WebGL fall back to depth-sorted triangles on the 2D canvas). A share link holds the whole graph and the list of drawn nodes in the address (`#g=...&show=...`). Adding `&embed=1` hides everything except the sliders and the picture, for use in an iframe.
 
 ## Known limits
 

@@ -36,7 +36,7 @@
   .port input.badjson { border-color:var(--err); }
   .readout { margin-top:5px; padding-top:5px; border-top:1px dashed var(--line); font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
   .eye { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--mute); }
-  main { position:relative; min-height:300px; } canvas { width:100%; height:100%; display:block; cursor:grab; } canvas:active { cursor:grabbing; }
+  main { position:relative; min-height:300px; } canvas { width:100%; height:100%; display:block; cursor:grab; } canvas:active { cursor:grabbing; } main canvas { position:absolute; inset:0; } #glview { pointer-events:none; }
   #banner { position:absolute; left:12px; right:12px; top:12px; background:var(--errbg); color:var(--err); border:1px solid #f1b8b3; border-radius:8px; padding:8px 12px; font-size:13px; display:none; }
   #tools { position:absolute; right:14px; top:12px; display:flex; gap:8px; align-items:center; }
   #toolmsg { font-size:12px; color:var(--mute); }
@@ -85,6 +85,7 @@
   </details>
 </aside>
 <main>
+  <canvas id="glview" aria-hidden="true"></canvas>
   <canvas id="view" role="img" aria-label="3D view of the model. Drag to rotate, scroll to zoom."></canvas>
   <div id="banner"></div>
   <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
@@ -103,6 +104,77 @@ try { k = await load("./knotwork.wasm"); }
 catch (e) { $("empty").firstElementChild.textContent = "The engine could not be loaded: " + e.message + ". Reload the page to try again."; throw e; }
 $("empty").firstElementChild.innerHTML = "Nothing to draw yet.<br>Switch on <b>show</b> on a node that makes points, lines, curves or solids.";
 const canvas = $("view"), ctx = canvas.getContext("2d");
+// Solids and surfaces are drawn with WebGL, which sorts by depth per pixel, so no face can paint over another by mistake.
+// Lines, points and the axes of a flat drawing stay on the 2D canvas. Without WebGL the older back-to-front drawing is used.
+const glCanvas = $("glview");
+let gl = null, glp = null;
+try { gl = glCanvas.getContext("webgl", { antialias: true, alpha: true }); } catch { gl = null; }
+if (gl) {
+  try {
+    const shader = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    glp = gl.createProgram();
+    gl.attachShader(glp, shader(gl.VERTEX_SHADER, `
+      attribute vec4 a;                 // x, y, z, brightness
+      uniform vec3 u_c; uniform vec4 u_a; uniform float u_s; uniform vec2 u_h; uniform float u_d;
+      varying float v;
+      void main() {
+        vec3 p = a.xyz - u_c;
+        float x1 = p.x * u_a.x - p.y * u_a.y, y1 = p.x * u_a.y + p.y * u_a.x;   // u_a = cos yaw, sin yaw, cos pitch, sin pitch
+        float depth = (p.x * u_a.y + p.y * u_a.x) * u_a.z - p.z * u_a.w;        // bigger = farther, as in the 2D drawing
+        gl_Position = vec4(x1 * u_s / u_h.x, (p.z * u_a.z + y1 * u_a.w) * u_s / u_h.y, depth / u_d, 1.0);
+        v = a.w;
+      }`));
+    gl.attachShader(glp, shader(gl.FRAGMENT_SHADER, `
+      precision mediump float;
+      varying float v; uniform vec3 u_col; uniform float u_use;
+      void main() { float g = 150.0 + 90.0 * v; gl_FragColor = u_use > 0.5 ? vec4(u_col, 1.0) : vec4((g - 30.0) / 255.0, (g - 10.0) / 255.0, (g + 10.0) / 255.0, 1.0); }`));
+    gl.linkProgram(glp);
+    if (!gl.getProgramParameter(glp, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(glp));
+  } catch { gl = null; }
+}
+document.body.dataset.render = gl ? "webgl" : "canvas";
+const triDataCache = new WeakMap();
+// Three corners per triangle, each as x, y, z and the triangle's brightness. Worked out once per mesh.
+function triData(m) {
+  if (triDataCache.has(m)) return triDataCache.get(m);
+  const n = m.indices.length / 3, out = new Float32Array(n * 12);
+  for (let t = 0; t < n; t++) {
+    const v = [0, 1, 2].map((j) => { const q = m.indices[t * 3 + j] * 3; return [m.positions[q], m.positions[q + 1], m.positions[q + 2]]; });
+    const e1 = v[1].map((x, d) => x - v[0][d]), e2 = v[2].map((x, d) => x - v[0][d]);
+    let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    const light = 0.3 + 0.7 * Math.abs(nx * -0.35 + ny * -0.45 + nz * 0.82);
+    for (let j = 0; j < 3; j++) out.set([v[j][0], v[j][1], v[j][2], light], t * 12 + j * 4);
+  }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW);
+  const rec = { buf, count: n * 3 };
+  triDataCache.set(m, rec);
+  return rec;
+}
+function renderGL({ c, r, scale, cy, sy, cp, sp, w, h, dpr }) {
+  glCanvas.width = w * dpr; glCanvas.height = h * dpr;
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.useProgram(glp);
+  const U = (n) => gl.getUniformLocation(glp, n), loc = gl.getAttribLocation(glp, "a");
+  gl.uniform3f(U("u_c"), c[0], c[1], c[2]); gl.uniform4f(U("u_a"), cy, sy, cp, sp);
+  gl.uniform1f(U("u_s"), scale); gl.uniform2f(U("u_h"), w / 2, h / 2); gl.uniform1f(U("u_d"), r * 2.2);
+  gl.enableVertexAttribArray(loc);
+  gl.uniform1f(U("u_use"), 0);
+  const drawMesh = (m) => { if (!m.positions) return; const t = triData(m); gl.bindBuffer(gl.ARRAY_BUFFER, t.buf); gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, t.count); };
+  geometry.solids.forEach((s) => drawMesh(meshOf(s.recipe)));
+  geometry.surfaces.forEach((s) => drawMesh(meshOf(s.data, "surface")));
+  // the three axes, hidden where a solid is in front of them
+  const axis = r * 0.6, tmp = gl.createBuffer();
+  gl.uniform1f(U("u_use"), 1);
+  for (const [end, col] of [[[axis, 0, 0], [0.851, 0.325, 0.31]], [[0, axis, 0], [0.239, 0.6, 0.443]], [[0, 0, axis], [0.114, 0.373, 0.82]]]) {
+    gl.uniform3f(U("u_col"), col[0], col[1], col[2]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, tmp); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 0, ...end, 0]), gl.STREAM_DRAW);
+    gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.LINES, 0, 2);
+  }
+  gl.deleteBuffer(tmp);
+}
 const view = { yaw: -0.7, pitch: 1.0, zoom: 1 };
 let geometry = { points: [], lines: [], solids: [], surfaces: [] };
 const meshCache = new Map();
@@ -333,8 +405,12 @@ function draw() {
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
   const P = (p) => { const x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2]; const x1 = x * cy - y * sy, y1 = x * sy + y * cy; return [w / 2 + x1 * scale, h / 2 - (z * cp + y1 * sp) * scale]; };
   const seg = (a, b, color, width) => { const [x1, y1] = P(a), [x2, y2] = P(b); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-  const axis = r * 0.6;
+  if (gl) renderGL({ c, r, scale, cy, sy, cp, sp, w, h, dpr });
+  else {
+    const axis = r * 0.6;
   seg([0, 0, 0], [axis, 0, 0], "#d9534f", 1.5); seg([0, 0, 0], [0, axis, 0], "#3d9970", 1.5); seg([0, 0, 0], [0, 0, axis], "#1d5fd1", 1.5);
+  }
+  if (!gl) {
   // solids: depth-sorted triangles, lit from a fixed direction
   const tris = [];
   // Closed solids: skip the faces that point away from the viewer. They are hidden anyway, and they are what the
@@ -354,6 +430,7 @@ function draw() {
     const q = t.v.map(P); const g = Math.round(150 + 90 * t.light);
     ctx.fillStyle = `rgb(${g - 30},${g - 10},${g + 10})`; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6;
     ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(q[2][0], q[2][1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
   }
   const lens = geometry.lines.map((l) => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]));
   const lo = Math.min(...lens), hi = Math.max(...lens);
