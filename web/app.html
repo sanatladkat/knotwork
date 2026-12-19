@@ -46,7 +46,16 @@
   #empty { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; color:var(--mute); padding:40px; pointer-events:none; }
   details summary { cursor:pointer; color:var(--mute); font-size:12.5px; }
   .steps { margin:6px 0 0; padding-left:18px; color:var(--mute); font-size:12.5px; }
-  @media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height:auto; } main { order:-1; height:55vh; } aside { border-right:0; } }
+  /* embed mode: only the sliders and the picture, for an iframe on someone else's page */
+  body.embed aside { padding:12px; gap:10px; }
+  body.embed aside > div:not(.pin), body.embed aside > details, body.embed .pin h2, body.embed #example, body.embed #share, body.embed #embedcode, body.embed #dl { display:none; }
+  body.embed { grid-template-columns: 300px 1fr; }
+  #credit { display:none; position:absolute; left:14px; top:12px; font-size:12px; color:var(--mute); text-decoration:none; background:rgba(255,255,255,.85); padding:3px 8px; border-radius:999px; border:1px solid var(--line); }
+  body.embed #credit { display:block; }
+  body.embed #count { display:none; }
+  body.embed .slider { grid-template-columns: 96px minmax(0,1fr) 44px; }
+  .slider input { min-width:0; }
+  @media (max-width: 800px) { body.embed { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height:auto; } main { order:-1; height:55vh; } aside { border-right:0; } }
 </style>
 </head>
 <body>
@@ -79,7 +88,8 @@
   <canvas id="view"></canvas>
   <div id="banner"></div>
   <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
-  <div id="tools"><span id="toolmsg"></span><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
+  <div id="tools"><span id="toolmsg"></span><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
+  <a id="credit" href="./" target="_blank" rel="noopener">Made with Knotwork</a>
   <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
 </main>
 <script type="module">
@@ -215,22 +225,35 @@ async function pipe(bytes, stream) { return new Uint8Array(await new Response(ne
 async function encodeGraph(g) { return b64(await pipe(new TextEncoder().encode(JSON.stringify(g)), new CompressionStream("deflate-raw"))); }
 async function decodeGraph(t) { return JSON.parse(new TextDecoder().decode(await pipe(unb64(t), new DecompressionStream("deflate-raw")))); }
 const toolSay = (t) => { $("toolmsg").textContent = t; setTimeout(() => { if ($("toolmsg").textContent === t) $("toolmsg").textContent = ""; }, 3500); };
-$("share").onclick = async () => {
+const shownIds = () => graph.nodes.filter((n) => isShown(n.id)).map((n) => n.id);
+async function linkFor(extra = "") {
   const flat = Math.abs(view.pitch - Math.PI / 2) < 0.01 ? "&top=1" : "";
-  const url = `${location.origin}${location.pathname}#g=${await encodeGraph(graph)}${flat}`;
+  const show = `&show=${shownIds().map(encodeURIComponent).join(",")}`;
+  return `${location.origin}${location.pathname}#g=${await encodeGraph(graph)}${flat}${show}${extra}`;
+}
+$("share").onclick = async () => {
+  const url = await linkFor();
   history.replaceState(null, "", url);
   try { await navigator.clipboard.writeText(url); toolSay(`Link copied (${url.length} characters).`); } catch { toolSay("Copy the link from the address bar."); }
 };
+$("embedcode").onclick = async () => {
+  const url = await linkFor("&embed=1");
+  const code = `<iframe src="${url}" width="100%" height="560" style="border:0;border-radius:12px" loading="lazy" title="Parametric model made with Knotwork"></iframe>`;
+  try { await navigator.clipboard.writeText(code); toolSay(`Embed code copied (${code.length} characters).`); } catch { toolSay("Could not copy. Allow clipboard access and try again."); }
+};
 let sharedFailed = false;
 async function openShared() {
-  const m = location.hash.match(/^#g=([A-Za-z0-9_-]+)(&top=1)?$/);
-  if (!m) return false;
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (!q.has("g")) return false;
   try {
-    const g = await decodeGraph(m[1]);
+    const g = await decodeGraph(q.get("g"));
     if (!Array.isArray(g.nodes)) throw new Error("no nodes");
     g.wires ??= [];
-    if (m[2]) Object.assign(view, { yaw: 0, pitch: Math.PI / 2 });
-    setGraph(g); return true;
+    if (q.has("top")) Object.assign(view, { yaw: 0, pitch: Math.PI / 2 });
+    if (q.get("embed") === "1") document.body.classList.add("embed");
+    setGraph(g);
+    if (q.has("show")) { const on = new Set(q.get("show").split(",").filter(Boolean)); for (const n of g.nodes) visibility[n.id] = on.has(n.id); renderNodes(); run(); }
+    return true;
   } catch { sharedFailed = true; return false; }
 }
 
