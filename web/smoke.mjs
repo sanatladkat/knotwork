@@ -209,6 +209,18 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   check("mismatched branch structures name the shapes and the fix", !r.ok && msg.includes("it has 2 branches") && msg.includes("flatten, graft or partition"));
 }
 
+// the landing page: every file it points at exists, and the app moved to app.html
+{
+  const { existsSync, readFileSync: read } = await import("node:fs");
+  const html = read(new URL("./index.html", import.meta.url), "utf8");
+  const refs = [...html.matchAll(/(?:src|poster|data-src|href)="(?!https?:|#|\.\/")([^"]+\.(?:mp4|jpg|png|html|js))"/g)].map((m) => m[1]);
+  const gone = refs.filter((r) => !existsSync(new URL("./" + r, import.meta.url)));
+  check(`the landing page's ${refs.length} local files all exist`, refs.length > 8 && gone.length === 0);
+  if (gone.length) console.log("  missing:", gone);
+  const app = read(new URL("./app.html", import.meta.url), "utf8");
+  check("the app page is app.html and links back", app.includes('href="./"') && app.includes("describe.js"));
+}
+
 // the describe-it helpers
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");

@@ -3,412 +3,323 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Knotwork demo</title>
+<title>Knotwork: parametric design in a browser tab</title>
+<meta name="description" content="An open-source, Grasshopper-style node-graph engine written in Rust. Drag a slider and watch the solid change. 2 MB, no install, no account.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Knotwork: drag a slider, watch the solid change">
+<meta property="og:description" content="Open-source parametric design that runs in a browser tab. Rust and WebAssembly. 2 MB, no install, no account.">
+<meta property="og:url" content="https://sanatladkat.github.io/knotwork/">
+<meta property="og:image" content="https://sanatladkat.github.io/knotwork/media/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#08090a">
 <style>
-  :root { --bg:#fafaf8; --card:#fff; --ink:#1d1d1b; --mute:#6b6b66; --line:#d9d9d3; --accent:#1d5fd1; --err:#b3261e; --errbg:#fdecea; --ok:#2e7d32; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.45 system-ui, sans-serif; color:var(--ink); background:var(--bg); height:100vh; display:grid; grid-template-columns: 400px 1fr; }
-  aside { border-right:1px solid var(--line); padding:14px; overflow:auto; display:flex; flex-direction:column; gap:14px; }
-  aside > * { flex-shrink:0; }
-  h1 { font-size:17px; margin:0 0 2px; } h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); margin:0 0 6px; }
-  p.note { margin:0; color:var(--mute); font-size:12.5px; }
-  select, input[type=search], input[type=text], input[type=number], textarea { font:inherit; padding:5px 7px; border:1px solid var(--line); border-radius:6px; background:#fff; min-width:0; }
-  input[type=search], textarea, #example { width:100%; }
-  textarea { font:12px/1.4 ui-monospace, Consolas, monospace; height:200px; resize:vertical; }
-  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 9px; cursor:pointer; }
-  button:hover { border-color:var(--accent); color:var(--accent); }
-  .pin { position:sticky; top:-14px; z-index:5; background:var(--bg); margin:-14px -14px 0; padding:14px 14px 10px; border-bottom:1px solid var(--line); max-height:42vh; overflow:auto; }
-  .slider { display:grid; grid-template-columns: 110px 1fr 52px; gap:8px; align-items:center; margin:4px 0; }
-  .slider output { text-align:right; font-variant-numeric: tabular-nums; }
-  ul#hits { list-style:none; margin:6px 0 0; padding:0; }
-  ul#hits li { padding:6px 8px; border:1px solid var(--line); border-radius:6px; margin-bottom:4px; cursor:pointer; background:var(--card); }
-  ul#hits li:hover { border-color:var(--accent); } ul#hits b { font-weight:600; } ul#hits small { color:var(--mute); display:block; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; }
-  .card.flash { border-color:var(--accent); box-shadow:0 0 0 2px #1d5fd133; }
-  .card.bad { border-color:var(--err); background:var(--errbg); }
-  .card .top { display:flex; align-items:center; gap:6px; }
-  .card .top .name { font-weight:600; } .card .top .id { color:var(--mute); font-size:12px; flex:1; }
-  .card .desc { color:var(--mute); font-size:12px; margin:2px 0 6px; }
-  .port { display:grid; grid-template-columns: 92px 1fr; gap:6px; align-items:center; margin:3px 0; }
-  .port label { font-size:12.5px; } .port label small { color:var(--mute); }
-  .port .ctl { display:flex; gap:4px; min-width:0; } .port .ctl > * { flex:1; min-width:0; }
-  .port .ctl select { flex:0 0 auto; max-width:46%; }
-  .port input.badjson { border-color:var(--err); }
-  .readout { margin-top:5px; padding-top:5px; border-top:1px dashed var(--line); font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-  .eye { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--mute); }
-  main { position:relative; min-height:300px; } canvas { width:100%; height:100%; display:block; cursor:grab; } canvas:active { cursor:grabbing; }
-  #banner { position:absolute; left:12px; right:12px; top:12px; background:var(--errbg); color:var(--err); border:1px solid #f1b8b3; border-radius:8px; padding:8px 12px; font-size:13px; display:none; }
-  #tools { position:absolute; right:14px; top:12px; display:flex; gap:8px; align-items:center; }
-  #toolmsg { font-size:12px; color:var(--mute); }
-  .warn { color:#9a5b00; margin-top:3px; }
-  #hud { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--mute); pointer-events:none; }
-  #count { position:absolute; right:14px; bottom:10px; font-size:12px; color:var(--mute); pointer-events:none; }
-  #empty { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; color:var(--mute); padding:40px; pointer-events:none; }
-  details summary { cursor:pointer; color:var(--mute); font-size:12.5px; }
-  .steps { margin:6px 0 0; padding-left:18px; color:var(--mute); font-size:12.5px; }
-  @media (max-width: 800px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height:auto; } main { order:-1; height:55vh; } aside { border-right:0; } }
+  :root {
+    --bg:#08090a; --surface:#0f1113; --raise:#15181b; --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+    --text:#f4f5f6; --mute:#9aa0a8; --dim:#8a9097; --accent:#8aa4ff; --accent-ink:#0a0f24;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+  .wrap{width:min(1120px,100% - 48px);margin-inline:auto}
+  .skip{position:absolute;left:-999px;top:8px;background:var(--accent);color:var(--accent-ink);padding:8px 12px;border-radius:8px;z-index:10}
+  .skip:focus{left:8px}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:5;background:rgba(8,9,10,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+  .brand{font-weight:650;letter-spacing:-.01em;text-decoration:none;font-size:18px}
+  .links{display:flex;gap:22px;margin-left:auto;font-size:15px;color:var(--mute);align-items:center}
+  .links a{text-decoration:none;padding:12px 2px}.links a:hover{color:var(--text)}
+  .btn{display:inline-flex;align-items:center;gap:8px;font:600 15px/1 var(--sans);text-decoration:none;padding:13px 20px;border-radius:999px;border:1px solid var(--line-strong);color:var(--text);background:transparent;cursor:pointer;min-height:44px}
+  .btn:hover{background:rgba(255,255,255,.06)}
+  .btn.primary{background:var(--text);color:#08090a;border-color:var(--text)}
+  .btn.primary:hover{background:#fff}
+  nav .btn{padding:10px 16px;min-height:40px;font-size:14px}
+
+  /* hero */
+  .hero{padding:64px 0 40px;text-align:center;background:radial-gradient(900px 420px at 50% -80px,rgba(138,164,255,.16),transparent 70%)}
+  .eyebrow{font:500 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(40px,7vw,76px);line-height:1.02;letter-spacing:-.035em;margin:14px 0 16px;font-weight:700}
+  .sub{font-size:clamp(18px,2.2vw,22px);color:var(--mute);max-width:640px;margin:0 auto 26px}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .fine{font-size:14px;color:var(--dim);margin-top:14px}
+  .stage{margin:36px auto 0;max-width:1000px}
+
+  /* framed media */
+  .frame{border:1px solid var(--line-strong);border-radius:14px;overflow:hidden;background:var(--surface);box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+  .frame video,.frame img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#fafaf8}
+  figcaption{font-size:14px;color:var(--mute);padding:12px 4px 0}
+  .pause{margin-top:14px;background:none;border:0;color:var(--dim);font:14px var(--sans);cursor:pointer;padding:10px;min-height:44px}
+  .pause:hover{color:var(--text)}
+
+  /* proof */
+  .proof{border-block:1px solid var(--line);margin-top:56px}
+  .proof .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+  .proof div{padding:30px 20px;border-left:1px solid var(--line)}
+  .proof div:first-child{border-left:0}
+  .proof b{display:block;font-size:30px;letter-spacing:-.02em;font-weight:650}
+  .proof span{color:var(--mute);font-size:15px}
+
+  /* sections */
+  section{padding:104px 0 0}
+  h2{font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.03em;margin:0 0 16px;font-weight:700;max-width:760px}
+  .lead{color:var(--mute);font-size:19px;max-width:660px;margin:0 0 44px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card h3{font-size:19px;margin:18px 0 6px;letter-spacing:-.01em}
+  .card p{margin:0;color:var(--mute);font-size:16px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;list-style:none;padding:0;margin:0}
+  .steps li{border:1px solid var(--line);border-radius:14px;padding:24px;background:var(--surface)}
+  .steps .n{font:600 13px var(--mono);color:var(--accent)}
+  .steps h3{margin:10px 0 8px;font-size:19px}.steps p{margin:0;color:var(--mute);font-size:16px}
+  .split{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:center}
+  .split h2{margin-bottom:14px}
+  .split p{color:var(--mute);margin:0 0 14px}
+  ul.ticks{list-style:none;padding:0;margin:18px 0 0}
+  ul.ticks li{padding:9px 0 9px 26px;position:relative;color:var(--mute);border-top:1px solid var(--line)}
+  ul.ticks li::before{content:"";position:absolute;left:2px;top:19px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .code{position:relative;font:14px/1.7 var(--mono);background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;padding:20px 20px;color:#d7dbe0;overflow:auto;white-space:pre}
+  .code .c{color:var(--dim)}
+  .copy{position:absolute;top:10px;right:10px;font:13px var(--sans);color:var(--mute);background:var(--raise);border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:40px}
+  .copy:hover{color:var(--text)}
+  .limits{border:1px solid var(--line-strong);border-radius:14px;background:var(--surface);padding:8px 28px}
+  .limits li{padding:14px 0;border-top:1px solid var(--line);color:var(--mute);list-style:none}
+  .limits li:first-child{border-top:0}
+  .limits b{color:var(--text);font-weight:600}
+  .limits ul{margin:0;padding:0}
+  details{border-top:1px solid var(--line);padding:18px 0}
+  details:last-of-type{border-bottom:1px solid var(--line)}
+  summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:20px}
+  summary::after{content:"+";color:var(--mute);font-weight:400}
+  details[open] summary::after{content:"–"}
+  details p{color:var(--mute);margin:12px 0 0;max-width:720px}
+  .final{text-align:center;padding:120px 0}
+  .final h2{margin-inline:auto}
+  footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--dim);font-size:14px}
+  footer .wrap{display:flex;gap:24px;flex-wrap:wrap}
+  footer a{color:var(--mute)}
+
+  @media (max-width:860px){
+    .links a:not([href*=github]){display:none}
+    .links{gap:12px}
+    .two,.three,.steps,.split{grid-template-columns:1fr}
+    .proof .wrap{grid-template-columns:1fr 1fr}
+    .proof div:nth-child(3){border-left:0}
+    .proof div:nth-child(n+3){border-top:1px solid var(--line)}
+    section{padding-top:72px}
+    .hero{padding-top:56px}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<aside>
-  <div>
-    <h1>Knotwork</h1>
-    <p class="note">A node-graph engine running in your browser as WebAssembly.</p>
-    <ol class="steps"><li>Pick an example, then drag its sliders.</li><li>Search for a component and add it.</li><li>Connect it using the dropdowns on its card.</li></ol>
+<a class="skip" href="#main">Skip to content</a>
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="./">Knotwork</a>
+    <div class="links">
+      <a href="#how">How it works</a><a href="#dev">For developers</a><a href="#limits">Limits</a>
+      <a href="https://github.com/sanatladkat/knotwork">GitHub</a>
+    </div>
+    <a class="btn primary" href="app.html">Open demo</a>
   </div>
-  <div class="pin"><h2>Example</h2><select id="example"></select><h2 style="margin-top:10px">Sliders</h2><div id="sliders"></div></div>
-  <div><h2>Add a component</h2>
-    <input id="q" type="search" placeholder="what do you want to do? e.g. divide evenly">
-    <ul id="hits"></ul>
+</nav>
+
+<main id="main">
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Open source · Rust · WebAssembly</div>
+    <h1>Drag a slider.<br>Watch the solid change.</h1>
+    <p class="sub">Parametric design in the style of Grasshopper, running in a browser tab. 2&nbsp;MB, no install, no account.</p>
+    <div class="cta">
+      <a class="btn primary" href="app.html">Open the live demo</a>
+      <a class="btn" href="https://github.com/sanatladkat/knotwork">View on GitHub</a>
+    </div>
+    <p class="fine">Try this first: open the bracket and drag <b>width</b>. Built for desktop browsers; on a phone you can look around.</p>
+    <figure class="stage" style="margin-bottom:0">
+      <div class="frame"><video data-eager muted loop playsinline preload="none" poster="media/bracket.jpg" data-src="media/bracket.mp4" width="1280" height="720" aria-label="Screen recording of the app: dragging sliders resizes a drilled bracket and moves its holes"></video></div>
+      <figcaption>A drilled bracket. Every dimension is a slider, and the volume updates as you drag.</figcaption>
+      <button class="pause" type="button" id="pause" aria-pressed="false">Pause videos</button>
+    </figure>
   </div>
-  <div><h2>Nodes</h2><div id="nodes"></div></div>
-  <div><h2>Describe it</h2>
-    <p class="note">Say what you want. Copy the prompt into any AI assistant, then paste its answer back. The engine checks the answer and tells you exactly what is wrong.</p>
-    <textarea id="ask" rows="3" spellcheck="false" placeholder="e.g. a sunflower spiral of 200 points, with a slider for the count"></textarea>
-    <p class="note"><button id="askCopy">1. Copy prompt</button></p>
-    <textarea id="reply" rows="3" spellcheck="false" placeholder="2. Paste the assistant's answer here"></textarea>
-    <p class="note"><button id="replyLoad">3. Load it</button> <button id="fixCopy" style="display:none">Copy fix request</button> <span id="askMsg"></span></p>
+</header>
+
+<div class="proof">
+  <div class="wrap">
+    <div><b>2.2 MB</b><span>whole engine, as downloaded</span></div>
+    <div><b>94</b><span>components, all searchable</span></div>
+    <div><b>No</b><span>install, account or backend</span></div>
+    <div><b>Tested</b><span>geometry compared with hand calculations</span></div>
   </div>
-  <details><summary>Graph as JSON (advanced)</summary>
-    <textarea id="graph" spellcheck="false"></textarea>
-    <p class="note">Edit, then click outside the box to apply. <button id="copy">Copy</button></p>
-  </details>
-</aside>
-<main>
-  <canvas id="view"></canvas>
-  <div id="banner"></div>
-  <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
-  <div id="tools"><span id="toolmsg"></span><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
-  <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
+</div>
+
+<section id="sliders">
+  <div class="wrap">
+    <h2>Build with components. Shape with sliders.</h2>
+    <p class="lead">Connect small components together and every number becomes a control. Solids combine with booleans, and curves loft into surfaces.</p>
+    <div class="two">
+      <figure class="card" style="margin:0">
+        <div class="frame"><video muted loop playsinline preload="none" poster="media/bracket.jpg" data-src="media/bracket.mp4" width="1280" height="720" aria-label="Recording: a bracket changes as its sliders move"></video></div>
+        <h3>Solids</h3>
+        <p>Boxes, cylinders and spheres, joined and cut with booleans. Volume and surface area are measured for you.</p>
+      </figure>
+      <figure class="card" style="margin:0">
+        <div class="frame"><video muted loop playsinline preload="none" poster="media/lofted_tower.jpg" data-src="media/lofted_tower.mp4" width="1280" height="720" aria-label="Recording: a lofted tower changes shape as its radii change"></video></div>
+        <h3>Lofted surfaces</h3>
+        <p>Circles become a smooth skin. Move a radius and the whole tower follows.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="range">
+  <div class="wrap">
+    <h2>More than boxes.</h2>
+    <p class="lead">The same few ideas stretch a long way.</p>
+    <div class="three">
+      <figure class="card" style="margin:0">
+        <div class="frame"><video muted loop playsinline preload="none" poster="media/donut.jpg" data-src="media/donut.mp4" width="1280" height="720" aria-label="Recording: a donut shape is cut open as the turn slider moves"></video></div>
+        <h3>Revolve</h3>
+        <p>Spin a circle round an axis. The turn slider cuts the donut open.</p>
+      </figure>
+      <figure class="card" style="margin:0">
+        <div class="frame"><video muted loop playsinline preload="none" poster="media/washer.jpg" data-src="media/washer.mp4" width="1280" height="720" aria-label="Recording: a washer goes from an octagon to round as the point count rises"></video></div>
+        <h3>Extrude</h3>
+        <p>Turn a curve into an outline and give it thickness. Extruded and revolved outlines are polygons, so fewer points show facets.</p>
+      </figure>
+      <figure class="card" style="margin:0">
+        <div class="frame"><video muted loop playsinline preload="none" poster="media/grid_net.jpg" data-src="media/grid_net.mp4" width="1280" height="720" aria-label="Recording: a grid of points drawn as rows and as columns"></video></div>
+        <h3>Data trees, made visible</h3>
+        <p>One grid read as rows and as columns. Every node shows the shape of its data.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works.</h2>
+    <p class="lead">No setup. Open the page and start dragging.</p>
+    <ol class="steps">
+      <li><span class="n">01</span><h3>Pick or search</h3><p>Start from an example, or type what you want to do and the catalog finds the component for it.</p></li>
+      <li><span class="n">02</span><h3>Connect</h3><p>Choose each input's source from the dropdown on its card. Types are checked, and a wrong connection names both types. There is no wire canvas yet.</p></li>
+      <li><span class="n">03</span><h3>Drag</h3><p>Every number is a slider. Each node shows its result, and the picture updates as you move.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="make">
+  <div class="wrap split">
+    <div>
+      <h2>Made for making things.</h2>
+      <p>Lay out flat parts for a cutter. A flat-pack box with finger joints, a lid and a kerf setting, and a rounded name plate are both examples in the demo.</p>
+      <ul class="ticks">
+        <li>Finger-jointed panels sized for the material</li>
+        <li>Download the visible lines as a flat SVG outline in millimetres. Check it before you cut.</li>
+        <li>Describe what you want in plain words: the page builds a prompt carrying the whole catalog, you paste it into any AI assistant, then paste its answer back to have it checked. No account or key.</li>
+      </ul>
+    </div>
+    <figure style="margin:0"><div class="frame"><img src="media/flatpack.jpg" alt="The demo showing the flat panels of a finger-jointed box laid out for cutting" width="1280" height="720" loading="lazy"></div></figure>
+  </div>
+</section>
+
+<section id="dev">
+  <div class="wrap split">
+    <div>
+      <h2>For developers.</h2>
+      <p>A Rust workspace of six crates: the engine, the component catalog, a command line, an MCP server so agents can use the same catalog, a benchmark, and the WebAssembly build you are looking at.</p>
+      <ul class="ticks">
+        <li>Solids use the <b>brepkit</b> kernel, and polygon offsets use <b>i_overlay</b></li>
+        <li>Graphs are plain JSON, and a share link holds the whole graph in the address</li>
+        <li><a href="https://github.com/sanatladkat/knotwork/blob/main/docs/ARCHITECTURE.md">Architecture notes</a> and the <a href="https://github.com/sanatladkat/knotwork/blob/main/ROADMAP.md">roadmap</a></li>
+        <li>Unknown component names come back with close matches, and unknown port names list the valid ones</li>
+      </ul>
+    </div>
+    <div class="code" id="snippet"><button class="copy" type="button" id="copy">Copy</button><span class="c"># engine, tests, and the browser build</span>
+git clone https://github.com/sanatladkat/knotwork
+cd knotwork
+cargo test --workspace
+rustup target add wasm32-unknown-unknown
+sh web/build.sh</div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>What it can't do yet.</h2>
+    <p class="lead">It is early. This is the honest list.</p>
+    <div class="limits"><ul>
+      <li><b>No fillets or shells</b> on solids, and no meshes.</li>
+      <li><b>Export is a flat SVG only.</b> Solids cannot be exported, and there is no STEP or DXF yet.</li>
+      <li><b>No wire canvas.</b> Components are connected with dropdowns on their cards.</li>
+      <li><b>Extruded and revolved shapes are polygons.</b> A circle becomes as many flat sides as you ask for.</li>
+      <li><b>No joining or intersecting curves</b>, and surfaces come only from lofting.</li>
+      <li><b>No Rhino or Grasshopper file support.</b> It cannot open a .gh definition.</li>
+      <li><b>Editing on a phone is rough.</b> Use a desktop browser.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions.</h2>
+    <details><summary>How is this different from Grasshopper?</summary><p>Grasshopper is mature and lives inside Rhino. Knotwork is standalone, runs in a browser and covers a small part of what Grasshopper does. If you depend on Rhino plug-ins, it is not a replacement today.</p></details>
+    <details><summary>Will my work be locked in?</summary><p>No. A graph is plain JSON, and the page can turn it into a link that holds the whole graph in the address. Very large graphs make very long links.</p></details>
+    <details><summary>What do I need to run it?</summary><p>A modern desktop browser with WebAssembly. Nothing to install and no account.</p></details>
+    <details><summary>Who is it for?</summary><p>Designers and makers who like parametric tools, and developers who want a small Rust engine they can read.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Try it. It takes ten seconds.</h2>
+    <div class="cta" style="margin-top:28px">
+      <a class="btn primary" href="app.html">Open the live demo</a>
+      <a class="btn" href="https://github.com/sanatladkat/knotwork">Star on GitHub</a>
+    </div>
+  </div>
+</section>
 </main>
-<script type="module">
-import { load, collect, toSvg } from "./engine.js";
-import { EXAMPLES, FLAT, SHOWN, VIEWS } from "./examples.js";
-import { buildPrompt, extractGraph, fixRequest } from "./describe.js";
 
-const $ = (id) => document.getElementById(id);
-let k;
-try { k = await load("./knotwork.wasm"); }
-catch (e) { $("empty").firstElementChild.textContent = "The engine could not be loaded: " + e.message + ". Reload the page to try again."; throw e; }
-$("empty").firstElementChild.innerHTML = "Nothing to draw yet.<br>Switch on <b>show</b> on a node that makes points, lines, curves or solids.";
-const canvas = $("view"), ctx = canvas.getContext("2d");
-const view = { yaw: -0.7, pitch: 1.0, zoom: 1 };
-let geometry = { points: [], lines: [], solids: [], surfaces: [] };
-const meshCache = new Map();
-function meshOf(recipe, kind = "solid") { const key = kind + JSON.stringify(recipe); if (!meshCache.has(key)) { if (meshCache.size > 40) meshCache.clear(); meshCache.set(key, kind === "solid" ? k.solidMesh(recipe) : k.surfaceMesh(recipe)); } return meshCache.get(key); }
-const allMeshes = () => [...geometry.solids.map((s) => meshOf(s.recipe)), ...geometry.surfaces.map((s) => meshOf(s.data, "surface"))];
-let graph = null;
-let visibility = {};          // node id -> true/false; absent means "show only if nothing uses its output"
-const readouts = {};          // node id -> readout element
-const specs = {};
+<footer><div class="wrap"><span>Knotwork</span><a href="app.html">Live demo</a><a href="https://github.com/sanatladkat/knotwork">Source</a></div></footer>
 
-for (const name of Object.keys(EXAMPLES)) $("example").add(new Option(name.replaceAll("_", " "), name));
+<script>
+// A share link used to open the app at this address, so send those on to the app.
+if (location.hash.startsWith("#g=")) location.replace("app.html" + location.hash);
 
-function spec(id) { if (!(id in specs)) { const r = k.tool("describe_component", { id }); specs[id] = r.ok ? r.data : null; } return specs[id]; }
-function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); kids.forEach((c) => e.append(c)); return e; }
-
-// ---------- graph helpers ----------
-const sinkIds = () => new Set(graph.nodes.map((n) => n.id).filter((id) => !graph.wires.some((w) => w.from.split(".")[0] === id)));
-const isShown = (id) => (id in visibility ? visibility[id] : sinkIds().has(id));
-function downstream(id) {   // every node that (directly or not) depends on `id`
-  const out = new Set(), todo = [id];
-  while (todo.length) { const cur = todo.pop(); for (const w of graph.wires) if (w.from.split(".")[0] === cur) { const t = w.to.split(".")[0]; if (!out.has(t)) { out.add(t); todo.push(t); } } }
-  return out;
-}
-function placeholder(p) {
-  const list = p.access === "list";
-  switch (p.type) {
-    case "number": return list ? [1, 2, 3] : 1;
-    case "bool": return list ? [true, false] : true;
-    case "text": return list ? ["a", "b"] : "text";
-    case "point": return list ? [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]] : [0, 0, 0];
-    case "vector": return list ? [[1, 0, 0], [0, 1, 0]] : [0, 0, 1];
-    case "line": return list ? [{ start: [0, 0, 0], end: [1, 0, 0] }] : { start: [0, 0, 0], end: [1, 0, 0] };
-    default: return list ? [1, 2, 3] : 1;
-  }
-}
-const compatible = (a, b) => a === b || a === "any" || b === "any";
-
-// ---------- running ----------
-let pending = false;
-function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; run(); }); } }
-
-function showError(msg, nodeId) {
-  $("banner").textContent = msg; $("banner").style.display = "block";
-  document.querySelectorAll(".card.bad").forEach((c) => c.classList.remove("bad"));
-  const id = nodeId ?? (graph.nodes.map((n) => n.id).find((i) => msg.includes(`'${i}'`) || msg.includes(`'${i}.`)));
-  if (id) document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.classList.add("bad");
-}
-
-function summarise(value) {
-  const s = JSON.stringify(value);
-  return s.length > 70 ? s.slice(0, 67) + "…" : s;
-}
-
-function run() {
-  const r = k.tool("run_graph", { graph, show: "all" });
-  if (!r.ok) { showError(r.data.error); return; }   // keep the last good picture on screen
-  $("banner").style.display = "none";
-  document.querySelectorAll(".card.bad").forEach((c) => c.classList.remove("bad"));
-  const shown = Object.fromEntries(Object.entries(r.data.outputs).filter(([id]) => isShown(id)));
-  geometry = collect(shown);
-  $("count").textContent = `${geometry.points.length} points, ${geometry.lines.length} lines` + (geometry.solids.length ? `, ${geometry.solids.length} solid${geometry.solids.length === 1 ? "" : "s"}` : "") + (geometry.surfaces.length ? `, ${geometry.surfaces.length} surface${geometry.surfaces.length === 1 ? "" : "s"}` : "") + (r.data.truncated ? " (long lists cut)" : "");
-  $("empty").style.display = geometry.points.length + geometry.lines.length + geometry.solids.length + geometry.surfaces.length === 0 ? "flex" : "none";
-  const warns = mismatches(r.data.outputs);
-  for (const [id, ports] of Object.entries(r.data.outputs)) {
-    if (!readouts[id]) continue;
-    readouts[id].textContent = Object.entries(ports).map(([port, branches]) => {
-      const paths = Object.keys(branches);
-      const items = Object.values(branches).flat();
-      const shape = paths.length > 1 ? ` in ${paths.length} branches (${paths.slice(0, 4).map((p) => `${p}:${branches[p].length}`).join(" ")}${paths.length > 4 ? " …" : ""})` : "";
-      return `${port}: ${items.length} item${items.length === 1 ? "" : "s"}${shape}` + (items.length ? " → " + items.slice(0, 4).map(summarise).join(", ") + (items.length > 4 ? ", …" : "") : "");
-    }).join("  |  ");
-    for (const w of warns[id] || []) readouts[id].append(el("div", { className: "warn", textContent: "⚠ " + w }));
-  }
-  draw();
-}
-
-$("dl").onclick = () => {
-  const svg = toSvg(geometry.lines);
-  if (!svg) { showError("There are no lines to export. Switch on show for a node that makes lines."); return; }
-  const a = el("a", { href: URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), download: "knotwork-cut.svg" });
-  a.click(); URL.revokeObjectURL(a.href);
-};
-
-
-
-// Lists of different lengths are matched item by item and the shorter one repeats its last item.
-// That is legal, so it is never an error, but it is the most common way to get a surprising result.
-const modeCache = {};
-const isItemMode = (component) => (modeCache[component] ??= k.tool("describe_component", { id: component }).data?.mode === "item");
-function mismatches(outputs) {
-  const found = {};
-  const count = (ref) => {
-    const [node, port] = ref.split(".");
-    const branches = outputs[node]?.[port];
-    return branches ? Object.values(branches).reduce((n, b) => Math.max(n, b.length), 0) : null;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const saver = navigator.connection && navigator.connection.saveData;
+const vids = [...document.querySelectorAll("video[data-src]")];
+let paused = false;
+const load = (v) => { if (!v.src) v.src = v.dataset.src; };
+if (!reduce && !saver && "IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const v = e.target;
+      if (e.isIntersecting && !paused) { load(v); v.play().catch(() => {}); } else v.pause();
+    }
+  }, { threshold: 0.35 });
+  vids.forEach((v) => io.observe(v));
+  document.getElementById("pause").onclick = (ev) => {
+    paused = !paused;
+    ev.target.textContent = paused ? "Play videos" : "Pause videos";
+    ev.target.setAttribute("aria-pressed", String(paused));
+    vids.forEach((v) => (paused ? v.pause() : v.getBoundingClientRect().top < innerHeight && v.getBoundingClientRect().bottom > 0 && v.play().catch(() => {})));
   };
-  for (const n of graph.nodes) {
-    if (!isItemMode(n.component)) continue;
-    const wired = graph.wires.filter((w) => w.to.split(".")[0] === n.id).map((w) => ({ port: w.to.split(".")[1], ref: w.from }));
-    const sizes = wired.map((x) => ({ port: x.port, size: count(x.ref) })).filter((x) => x.size > 1);
-    const longest = Math.max(0, ...sizes.map((x) => x.size));
-    const short = sizes.filter((x) => x.size < longest);
-    const notes = [];
-    if (short.length) notes.push(`${short.map((x) => `'${x.port}' has ${x.size}`).join(", ")} but the longest input has ${longest}: the last item repeats to fill the gap.`);
-    const shapes = wired.map((x) => { const [node, port] = x.ref.split("."); const b = outputs[node]?.[port]; return { port: x.port, branches: b ? Object.keys(b).length : 0, items: b ? Object.values(b).flat().length : 0 }; });
-    const many = Math.max(0, ...shapes.map((x) => x.branches));
-    for (const x of shapes) {
-      if (many > 1 && x.branches === 1 && x.items > 1) notes.push(`'${x.port}' is one list of ${x.items} items, so the same ${x.items} items are used in each of the ${many} branches of the other input.`);
-      if (x.branches > 0 && x.items === 0) notes.push(`'${x.port}' is empty, so this node produced nothing.`);
-    }
-    if (notes.length) found[n.id] = notes;
-  }
-  return found;
+} else {
+  // Posters only by default; each video can still be played on request.
+  document.getElementById("pause").hidden = true;
+  vids.forEach((v) => { v.src = v.dataset.src; v.controls = true; v.removeAttribute("loop"); });
 }
-
-// ---------- share by link ----------
-const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-const unb64 = (t) => Uint8Array.from(atob(t.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
-async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
-async function encodeGraph(g) { return b64(await pipe(new TextEncoder().encode(JSON.stringify(g)), new CompressionStream("deflate-raw"))); }
-async function decodeGraph(t) { return JSON.parse(new TextDecoder().decode(await pipe(unb64(t), new DecompressionStream("deflate-raw")))); }
-const toolSay = (t) => { $("toolmsg").textContent = t; setTimeout(() => { if ($("toolmsg").textContent === t) $("toolmsg").textContent = ""; }, 3500); };
-$("share").onclick = async () => {
-  const flat = Math.abs(view.pitch - Math.PI / 2) < 0.01 ? "&top=1" : "";
-  const url = `${location.origin}${location.pathname}#g=${await encodeGraph(graph)}${flat}`;
-  history.replaceState(null, "", url);
-  try { await navigator.clipboard.writeText(url); toolSay(`Link copied (${url.length} characters).`); } catch { toolSay("Copy the link from the address bar."); }
+document.getElementById("copy").onclick = async (ev) => {
+  const text = [...document.getElementById("snippet").childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+  try { await navigator.clipboard.writeText(text); ev.target.textContent = "Copied"; } catch { ev.target.textContent = "Select and copy"; }
+  setTimeout(() => (ev.target.textContent = "Copy"), 2000);
 };
-let sharedFailed = false;
-async function openShared() {
-  const m = location.hash.match(/^#g=([A-Za-z0-9_-]+)(&top=1)?$/);
-  if (!m) return false;
-  try {
-    const g = await decodeGraph(m[1]);
-    if (!Array.isArray(g.nodes)) throw new Error("no nodes");
-    g.wires ??= [];
-    if (m[2]) Object.assign(view, { yaw: 0, pitch: Math.PI / 2 });
-    setGraph(g); return true;
-  } catch { sharedFailed = true; return false; }
-}
-
-// ---------- describe it ----------
-let lastError = "";
-const say = (t, bad) => { $("askMsg").textContent = t; $("askMsg").style.color = bad ? "var(--bad, #b3261e)" : "var(--mute)"; };
-const copy = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
-$("askCopy").onclick = async () => {
-  if (!$("ask").value.trim()) { say("Write what you want first.", true); return; }
-  const ok = await copy(buildPrompt(k, $("ask").value));
-  say(ok ? "Prompt copied. Paste it into your assistant." : "Could not copy. Allow clipboard access and try again.", !ok);
-};
-$("replyLoad").onclick = () => {
-  $("fixCopy").style.display = "none";
-  let g;
-  try { g = extractGraph($("reply").value); } catch (e) { lastError = e.message; say(e.message, true); $("fixCopy").style.display = ""; return; }
-  g.wires ??= [];
-  const v = k.tool("run_graph", { graph: g, show: "all" });
-  if (!v.ok) { lastError = v.data.error; say("It did not run: " + v.data.error, true); $("fixCopy").style.display = ""; return; }
-  Object.assign(view, { yaw: 0, pitch: Math.PI / 2 });
-  setGraph(g); say("Loaded. Drag the sliders.");
-};
-$("fixCopy").onclick = async () => say((await copy(fixRequest(lastError))) ? "Fix request copied. Paste it back to the assistant." : "Could not copy.", false);
-
-// ---------- drawing ----------
-function bounds() {
-  const solidPts = allMeshes().flatMap((m) => { if (!m.positions) return []; const out = []; for (let i = 0; i < m.positions.length; i += 3) out.push([m.positions[i], m.positions[i + 1], m.positions[i + 2]]); return out; });
-  const pts = [...geometry.points.map((p) => p.p), ...geometry.lines.flatMap((l) => [l.a, l.b]), ...solidPts, [0, 0, 0]];
-  const lo = [0, 1, 2].map((i) => Math.min(...pts.map((p) => p[i]))), hi = [0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])));
-  return { c: lo.map((v, i) => (v + hi[i]) / 2), r: Math.max(1e-6, ...lo.map((v, i) => hi[i] - v)) / 2 };
-}
-function draw() {
-  const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-  const { c, r } = bounds(), scale = (Math.min(w, h) * 0.4 / r) * view.zoom;
-  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
-  const P = (p) => { const x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2]; const x1 = x * cy - y * sy, y1 = x * sy + y * cy; return [w / 2 + x1 * scale, h / 2 - (z * cp + y1 * sp) * scale]; };
-  const seg = (a, b, color, width) => { const [x1, y1] = P(a), [x2, y2] = P(b); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-  const axis = r * 0.6;
-  seg([0, 0, 0], [axis, 0, 0], "#d9534f", 1.5); seg([0, 0, 0], [0, axis, 0], "#3d9970", 1.5); seg([0, 0, 0], [0, 0, axis], "#1d5fd1", 1.5);
-  // solids: depth-sorted triangles, lit from a fixed direction
-  const tris = [];
-  for (const m of allMeshes()) {
-    if (!m.positions) continue;
-    for (let i = 0; i < m.indices.length; i += 3) {
-      const v = [0, 1, 2].map((j) => { const q = m.indices[i + j] * 3; return [m.positions[q], m.positions[q + 1], m.positions[q + 2]]; });
-      const e1 = v[1].map((x, d) => x - v[0][d]), e2 = v[2].map((x, d) => x - v[0][d]);
-      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
-      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-      const mid = v[0].map((x, d) => (x + v[1][d] + v[2][d]) / 3);
-      const mx = mid[0] - c[0], my = mid[1] - c[1], mz = mid[2] - c[2];
-      const depth = (mx * sy + my * cy) * cp - mz * sp;   // bigger = farther from the viewer
-      const light = 0.3 + 0.7 * Math.abs(nx * -0.35 + ny * -0.45 + nz * 0.82);
-      tris.push({ v, depth, light });
-    }
-  }
-  tris.sort((a, b) => b.depth - a.depth);
-  for (const t of tris) {
-    const q = t.v.map(P); const g = Math.round(150 + 90 * t.light);
-    ctx.fillStyle = `rgb(${g - 30},${g - 10},${g + 10})`; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6;
-    ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(q[2][0], q[2][1]); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-  const lens = geometry.lines.map((l) => Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]));
-  const lo = Math.min(...lens), hi = Math.max(...lens);
-  const mix = (t) => { const a = [138, 164, 200], b = [232, 89, 12]; return "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")"; };
-  geometry.lines.forEach((l, i) => seg(l.a, l.b, hi - lo > 1e-9 ? mix((lens[i] - lo) / (hi - lo)) : "#1d1d1b", hi - lo > 1e-9 ? 2.5 : 1.5));
-  ctx.fillStyle = "#1d5fd1";
-  for (const p of geometry.points) { const [x, y] = P(p.p); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.2832); ctx.fill(); }
-}
-let drag = null;
-canvas.onpointerdown = (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
-canvas.onpointerup = () => { drag = null; };
-canvas.onpointermove = (e) => { if (!drag) return; view.yaw += (e.clientX - drag[0]) * 0.01; view.pitch = Math.max(0, Math.min(Math.PI / 2, view.pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw(); };
-canvas.onwheel = (e) => { e.preventDefault(); view.zoom = Math.max(0.2, Math.min(8, view.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
-addEventListener("resize", draw);
-
-// ---------- the page's controls ----------
-const syncJson = () => { $("graph").value = JSON.stringify(graph, null, 2); };
-function structureChanged() { syncJson(); renderNodes(); buildSliders(); run(); }
-
-function buildSliders() {
-  const box = $("sliders"); box.innerHTML = "";
-  for (const n of graph.nodes.filter((n) => n.component === "number")) {
-    const v = Number(n.inputs?.value ?? 0), whole = Number.isInteger(v), max = Math.max(10, Math.abs(v) * 3), min = v < 0 ? -max : 0;
-    const input = el("input", { type: "range", min, max, step: whole ? 1 : 0.1, value: v }), out = el("output", { textContent: v });
-    input.oninput = () => { n.inputs = { ...(n.inputs || {}), value: Number(input.value) }; out.textContent = input.value; syncJson(); const f = document.querySelector(`.card[data-id="${CSS.escape(n.id)}"] input[data-port="value"]`); if (f) f.value = input.value; schedule(); };
-    box.append(el("div", { className: "slider" }, el("span", { textContent: n.id }), input, out));
-  }
-  if (!box.children.length) box.append(el("p", { className: "note", textContent: "This graph has no number nodes. Add a “number” component to get a slider." }));
-}
-
-function literalControl(n, p) {
-  const cur = n.inputs?.[p.name];
-  const set = (v) => { n.inputs = { ...(n.inputs || {}) }; if (v === undefined) delete n.inputs[p.name]; else n.inputs[p.name] = v; syncJson(); schedule(); };
-  const hint = p.default !== null && p.default !== undefined ? `default ${JSON.stringify(p.default)}` : "";
-  if (p.type === "number" && p.access !== "list") {
-    const i = el("input", { type: "number", step: "any", placeholder: hint, value: cur ?? "" }); i.dataset.port = p.name;
-    i.oninput = () => set(i.value === "" ? undefined : Number(i.value)); return i;
-  }
-  if (p.type === "bool" && p.access !== "list") {
-    const i = el("input", { type: "checkbox", checked: cur ?? p.default ?? false }); i.onchange = () => set(i.checked); return i;
-  }
-  const i = el("input", { type: "text", placeholder: hint, value: cur === undefined ? "" : JSON.stringify(cur), title: p.description });
-  i.oninput = () => { if (i.value.trim() === "") { i.classList.remove("badjson"); set(undefined); return; } try { set(JSON.parse(i.value)); i.classList.remove("badjson"); } catch { i.classList.add("badjson"); } };
-  return i;
-}
-
-function renderNodes() {
-  const box = $("nodes"); box.innerHTML = ""; for (const key of Object.keys(readouts)) delete readouts[key];
-  for (const n of graph.nodes) {
-    const sp = spec(n.component);
-    const card = el("div", { className: "card" }); card.dataset.id = n.id;
-    const eye = el("input", { type: "checkbox", checked: isShown(n.id) }); eye.onchange = () => { visibility[n.id] = eye.checked; run(); };
-    const del = el("button", { textContent: "✕", title: "Remove this node" }); del.onclick = () => { graph.nodes = graph.nodes.filter((m) => m !== n); graph.wires = graph.wires.filter((w) => w.from.split(".")[0] !== n.id && w.to.split(".")[0] !== n.id); delete visibility[n.id]; structureChanged(); };
-    card.append(el("div", { className: "top" }, el("span", { className: "name", textContent: n.component }), el("span", { className: "id", textContent: n.id }), el("label", { className: "eye", title: "Draw this node's points and lines" }, eye, "show"), del));
-    if (sp) card.append(el("div", { className: "desc", title: sp.description, textContent: sp.description.split(/(?<=\.)\s/)[0] }));
-    for (const p of sp?.inputs ?? []) {
-      const wire = graph.wires.find((w) => w.to === `${n.id}.${p.name}`);
-      const sel = el("select", { title: "Where this input comes from" });
-      sel.append(new Option("a value", ""));
-      const bad = downstream(n.id);
-      for (const m of graph.nodes) {
-        if (m === n || bad.has(m.id)) continue;
-        for (const o of spec(m.component)?.outputs ?? []) if (compatible(o.type, p.type)) sel.append(new Option(`← ${m.id}.${o.name}`, `${m.id}.${o.name}`));
-      }
-      sel.value = wire ? wire.from : "";
-      sel.onchange = () => {
-        graph.wires = graph.wires.filter((w) => w.to !== `${n.id}.${p.name}`);
-        n.inputs = { ...(n.inputs || {}) };
-        if (sel.value) { graph.wires.push({ from: sel.value, to: `${n.id}.${p.name}` }); delete n.inputs[p.name]; }
-        else if (p.default === null || p.default === undefined) n.inputs[p.name] = placeholder(p);
-        structureChanged();
-      };
-      const ctl = el("div", { className: "ctl" }, sel);
-      if (!wire) ctl.append(literalControl(n, p));
-      card.append(el("div", { className: "port" }, el("label", { title: p.description }, p.name, " ", el("small", { textContent: p.type + (p.access === "list" ? " list" : "") })), ctl));
-    }
-    const ro = el("div", { className: "readout", textContent: "…" }); readouts[n.id] = ro; card.append(ro);
-    box.append(card);
-  }
-}
-
-function addNode(componentId) {
-  const sp = spec(componentId); if (!sp) return;
-  let i = 1; while (graph.nodes.some((n) => n.id === `${componentId}_${i}`)) i++;
-  const inputs = {};
-  for (const p of sp.inputs) if (p.default === null || p.default === undefined) inputs[p.name] = placeholder(p);
-  const node = { id: `${componentId}_${i}`, component: componentId, inputs };
-  graph.nodes.push(node);
-  structureChanged();
-  const card = document.querySelector(`.card[data-id="${CSS.escape(node.id)}"]`);
-  card?.scrollIntoView({ block: "nearest", behavior: "smooth" }); card?.classList.add("flash"); setTimeout(() => card?.classList.remove("flash"), 1500);
-}
-
-function setGraph(g) { graph = g; visibility = {}; $("banner").style.display = "none"; structureChanged(); }
-
-$("example").onchange = () => {
-  const name = $("example").value;
-  Object.assign(view, FLAT.includes(name) ? { yaw: 0, pitch: Math.PI / 2 } : VIEWS[name] || { yaw: -0.7, pitch: 1.0 });   // flat parts open as a plan view
-  setGraph(structuredClone(EXAMPLES[name]));
-  for (const id of SHOWN[name] || []) visibility[id] = true;
-  renderNodes(); run();
-};
-$("graph").onchange = () => {
-  try { const g = JSON.parse($("graph").value); if (!Array.isArray(g.nodes)) throw new Error("it needs a \"nodes\" list"); g.wires ??= []; graph = g; visibility = {}; renderNodes(); buildSliders(); run(); }
-  catch (e) { showError("The JSON isn't valid: " + e.message); }
-};
-$("copy").onclick = () => navigator.clipboard?.writeText($("graph").value);
-$("q").oninput = () => {
-  const q = $("q").value.trim(), ul = $("hits"); ul.innerHTML = ""; if (q.length < 3) return;
-  const r = k.tool("search_components", { query: q, limit: 6 });
-  for (const h of r.data.results || []) {
-    const li = el("li", {}, el("b", { textContent: h.id }), el("small", { textContent: h.description }));
-    li.onclick = () => addNode(h.id); ul.append(li);
-  }
-  if (!ul.children.length) ul.append(el("li", { textContent: "No match. Try different words.", style: "cursor:default" }));
-};
-
-if (!(await openShared())) { setGraph(structuredClone(EXAMPLES.fan)); if (sharedFailed) showError("That link could not be opened. It may be cut off, so the first example is shown instead."); }
 </script>
 </body>
 </html>

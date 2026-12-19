@@ -31,10 +31,11 @@ jobs:
       - run: |
           mkdir _site
           cp web/*.html web/*.js web/*.wasm _site/
-      - name: every file the pages import is in the published site
+          cp -r web/media _site/media
+      - name: every file the pages use is in the published site
         run: |
           missing=0
-          for f in $(grep -ohE "(from |import\()[\"']\./[^\"']+" _site/*.html _site/*.js | sed -E "s/.*[\"']\.\///"); do
+          for f in $(grep -ohE "(from |import\\(|src=|poster=|data-src=|href=)[\"']\\.?/?[A-Za-z0-9_./-]+\\.(js|html|mp4|jpg|png|wasm)" _site/*.html _site/*.js | sed -E "s/^[^\"']*[\"']//; s#^\\./##"); do
             test -f "_site/$f" || { echo "missing from the published site: $f"; missing=1; }
           done
           exit $missing
