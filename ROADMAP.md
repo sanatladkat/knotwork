@@ -10,7 +10,7 @@ Each stage should be finished and tested before the next one starts.
 - [x] Test that every component produces what it declares
 
 ## Stage 2: a catalog that is hard to get wrong (done)
-- [x] 29 components: math (add, subtract, multiply, divide, power, modulo, minimum, maximum, negate, absolute), sets (number, series, range), lists (sum, length, average, reverse, sort, list_item, shift), geometry (construct/deconstruct/move/midpoint/interpolate point, distance, line, line_length, divide_line)
+- [x] The first 29 components (the catalog has grown since): math (add, subtract, multiply, divide, power, modulo, minimum, maximum, negate, absolute), sets (number, series, range), lists (sum, length, average, reverse, sort, list_item, shift), geometry (construct/deconstruct/move/midpoint/interpolate point, distance, line, line_length, divide_line)
 - [x] Branch-mode components that take a whole list, with strict rules for the other inputs
 - [x] The way each component treats lists and trees is stated in `describe` and checked by tests
 - [x] Search: whole-phrase keyword matches, plural tolerance, short words ignored; "did you mean" for unknown components
@@ -26,7 +26,8 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 - [ ] More flat geometry from the same crate: union, difference, intersection; Voronoi and Delaunay; tiling
 - [ ] Polylines and simple meshes
 - [ ] Text components
-- [ ] Tree operations (flatten, graft, simplify, path mapping)
+- [x] Tree operations: flatten, graft, partition, flip, tree branch, clean tree, plus warnings for lists reused across branches and for empty inputs
+- [ ] Simplify and path mapping
 - [ ] Item-count mismatch rules for list-mode inputs beyond the current strict single-item rule
 
 ## Stage 4: agents and a measurable claim
@@ -35,12 +36,27 @@ Visual programming tools are broad, so this stage widens the engine and the cata
 
 ## Stage 5: reach
 - [x] WASM build
-- [x] Minimal browser viewer (`web/`: sliders, component search, rotatable view of points and lines)
+- [x] Browser demo (`web/app.html`): sliders, component search, rotatable view of points, lines, curves, solids and surfaces, share links, and a "Describe it" box that builds a prompt for any assistant
 - [x] Publish the demo as a web page (GitHub Pages, deployed by `.github/workflows/pages.yml`)
+- [x] Landing page (`web/index.html`) and an embed mode (`&embed=1`) that puts a model with its sliders in an iframe
 - [ ] glTF export
+- [ ] Choose which sliders an embed shows
+
+## Stage 6: solids, curves and surfaces
+- [x] Solids on the `brepkit` kernel: box, cylinder, sphere, move, union, difference, intersection, volume, bounds
+- [x] Extrude and revolve a flat outline; turn a curve into an outline
+- [x] Curves: exact arcs in the XY, XZ or YZ plane, curves through points, spirals, length, equal division, closest point, split, offset
+- [x] Lofted surfaces: point on surface, grid of points, area
+- [ ] Fillets and shells
+- [ ] Curve joining and curve/curve intersection (the kernel does not have them)
+- [ ] Solid export (STEP or a mesh format)
 
 ## Open questions
-- **Geometry.** A full B-rep kernel (NURBS, booleans, fillets) is a very large project. Options are to stay with points, lines, polylines and meshes, to bind an existing kernel, or to wait for a Rust one to mature.
+- **Geometry.** The decision was to bind an existing kernel instead of writing one, and `brepkit` does that for solids. What it lacks (see Stage 6) is the main limit on what the demo can model.
 - **Compatibility.** Importing graphs from other visual programming tools is not planned until the engine is stable.
 
-- Done: `finger_rectangle` (finger-jointed panels for boxes cut from sheet). Still open: text and engraving (needs font outlines), slots and hinges, nesting several parts onto a sheet.
+## Fabrication
+- [x] `finger_rectangle`: finger-jointed panels for boxes cut from sheet, with a lid and a kerf setting; SVG download in millimetres
+- [ ] Text and engraving (needs font outlines)
+- [ ] Slots and hinges
+- [ ] Nesting several parts onto a sheet

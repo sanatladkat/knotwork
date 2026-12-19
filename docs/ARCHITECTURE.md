@@ -2,9 +2,9 @@
 
 ## Pieces
 
-- **Value / ValueType** (`value.rs`): number, bool, text, point, line. A wire can only join ports of the same type. There is no implicit conversion yet. A port may also be generic (`any`), see below.
+- **Value / ValueType** (`value.rs`): number, bool, text, point, vector, line, solid, curve, surface. A wire can only join ports of the same type. There is no implicit conversion yet. A port may also be generic (`any`), see below. Solids, curves and surfaces cannot be written as literals; only a component can make one (see Geometry values).
 - **Tree / Path** (`tree.rs`): values grouped into branches addressed by a path such as `{0;2}`. A single value is a tree with one branch holding one item.
-- **Component / ComponentSpec** (`component.rs`): a component describes itself (id, name, category, description, keywords, typed ports with defaults and an access mode) and runs in one of two modes. *Item* components compute one set of matched input items at a time. *Branch* components (those with a list input) receive a whole list. The engine handles trees and list matching, so components stay simple.
+- **Component / ComponentSpec** (`component.rs`): a component describes itself (id, name, category, description, keywords, typed ports with defaults and an access mode) and runs in one of three modes. *Item* components compute one set of matched input items at a time. *Branch* components (those with a list input) receive a whole list. *Tree* components (`restructures`: graft, flatten, partition, flip, tree branch, clean tree) receive whole trees and change how items are grouped. The engine handles trees and list matching, so components stay simple.
 - **Catalog** (`catalog.rs`): the only components that exist, with task search.
 - **GraphFile** (`graph.rs`): the JSON format. Nodes may give literal values for unwired inputs. Wires are `node.port -> node.port`.
 - **evaluate / apply** (`eval.rs`): validation, ordering and execution.
@@ -45,9 +45,23 @@ A port of type `any` accepts one concrete type, and **all `any` ports of one com
 
 A JSON array is a list of items. On a fixed `point` port, an array of three numbers is a single point and an array of arrays is a list of points. On a generic port an array is always a list, so `[1, 2, 3]` is three numbers and a single point is written `[[1, 2, 3]]`. An empty list has no type and is rejected on a generic port.
 
+## Geometry values
+
+- **Solid** is a recipe, not a body: a box, cylinder or sphere, a move, a boolean of two solids, an extruded outline or a revolved outline. `knotwork-core` holds the recipe and has no kernel dependency. `knotwork-components` builds the real body with the `brepkit` crates when something measures or draws it. Each boolean is built once when it is made, so a recipe the kernel cannot do is refused where it was made, and the error names that component.
+- **Curve** is a NURBS curve (degree, knots, control points, weights) with points sampled along it for drawing. Arcs are exact rational curves.
+- **Surface** is a NURBS surface, made by lofting curves. It carries a grid of control points.
+- **Outlines**: extrude and revolve take a list of points, not a curve. `curve_outline` turns a curve into such a list, so a circle becomes a polygon with as many sides as you ask for.
+- Hosts that draw geometry ask the engine for a mesh (`solid_mesh`, `surface_mesh` in the WebAssembly build).
+
+## The browser build
+
+`web/index.html` is the landing page; `web/app.html` is the demo. The demo loads `knotwork.wasm` through `engine.js`, runs the same tools an agent uses, and draws on a canvas: lines and points directly, solids and surfaces as depth-sorted triangles (faces pointing away from the viewer are skipped on closed solids). A share link holds the whole graph and the list of drawn nodes in the address (`#g=...&show=...`). Adding `&embed=1` hides everything except the sliders and the picture, for use in an iframe.
+
 ## Known limits
 
 - Only one type variable per component: two generic ports cannot have different types.
 - `sum`, `average` and `sort` work on numbers only.
-- No geometry beyond points and lines.
-- Components with no inputs are not supported.
+- Extruded and revolved shapes are polygons, so a round part has one flat facet per outline point.
+- No fillets, shells or meshes; no curve joining or curve/curve intersection; surfaces come only from lofting; export is a flat SVG.
+- No type uses `text` in a port yet.
+- There is no wire canvas in the demo: connections are made with dropdowns.

@@ -24,7 +24,8 @@ Rules:
 - A number the user may want to change must be its own "number" node ({"component":"number","inputs":{"value":5}}), wired onward.
 - Lists in a literal are plain JSON arrays. Lists wired together are matched item by item; the shorter list repeats its last item.
 - Points are [x,y,z]. Vectors are {"vector":[x,y,z]}. A line is {"start":[x,y,z],"end":[x,y,z]}.
-- Port types: number, bool, text, point, vector, line, any. "[]" after a type marks a port that takes the whole list. Types must match across a wire.
+- Port types: number, bool, text, point, vector, line, solid, curve, surface, any. "[]" after a type marks a port that takes the whole list. Types must match across a wire.
+- A solid, curve or surface can never be written as a literal. Only a component can make one, so wire it in.
 - To draw a closed outline from points, join each point to the next with "line" (start = the points, end = the same points passed through "shift" with offset 1).
 - Reply with the graph JSON only.`;
 

@@ -54,7 +54,7 @@ fn sample(ty: ValueType) -> Value {
 #[test]
 fn every_component_is_documented() {
     let cat = standard_catalog();
-    // 10 from stage 1; 19 from stage 2; 4 generic list and 7 logic components from stage 3.
+    // Raise this deliberately whenever a component is added or removed.
     assert_eq!(
         cat.len(),
         94,
