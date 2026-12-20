@@ -170,6 +170,41 @@ pub fn register(c: &mut Catalog) {
         },
     );
 
+    add_branch(
+        c,
+        spec(
+            "index_of",
+            "Index Of",
+            "lists",
+            "Finds the first number in a list within 0.000001 of the value, returning its position counting from 0. Fails if the value is not found, including in an empty list.",
+            &[
+                "find",
+                "position",
+                "search list",
+                "locate number",
+                "first match",
+            ],
+            vec![
+                PortSpec::new("list", Number, "The list of numbers to search").as_list(),
+                PortSpec::new("value", Number, "The number to find"),
+            ],
+            vec![PortSpec::new(
+                "index",
+                Number,
+                "The first matching position, counting from 0",
+            )],
+        ),
+        |args| {
+            let values = numbers(args[0])?;
+            let value = num(&args[1][0])?;
+            let index = values
+                .iter()
+                .position(|n| (n - value).abs() <= 1e-6)
+                .ok_or_else(|| format!("value {value} not found in the list"))?;
+            Ok(vec![vec![Value::Number(index as f64)]])
+        },
+    );
+
     // ---- generic: any one type ----
 
     add_branch(
