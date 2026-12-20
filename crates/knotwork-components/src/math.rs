@@ -165,6 +165,121 @@ pub fn register(c: &mut Catalog) {
     );
     unary(
         c,
+        "round",
+        "Round",
+        "Rounds a number to the nearest whole number. Halves go away from zero, so 2.5 becomes 3 and -2.5 becomes -3.",
+        &[
+            "round off",
+            "nearest whole",
+            "nearest integer",
+            "round to integer",
+        ],
+        f64::round,
+    );
+    unary(
+        c,
+        "floor",
+        "Floor",
+        "Rounds a number down to the whole number at or below it, so 2.9 becomes 2 and -2.1 becomes -3.",
+        &["round down", "whole part", "truncate down", "integer below"],
+        f64::floor,
+    );
+    unary(
+        c,
+        "ceiling",
+        "Ceiling",
+        "Rounds a number up to the whole number at or above it, so 2.1 becomes 3 and -2.9 becomes -2.",
+        &["round up", "integer above", "next whole number"],
+        f64::ceil,
+    );
+    add(
+        c,
+        spec(
+            "arcsine",
+            "Arcsine",
+            "math",
+            "The angle in radians whose sine is the given number. The number must be between -1 and 1.",
+            &["asin", "inverse sine", "angle from sine", "trigonometry"],
+            vec![
+                PortSpec::new("a", Number, "The sine, from -1 to 1")
+                    .with_default(Value::Number(0.0)),
+            ],
+            vec![PortSpec::new(
+                "result",
+                Number,
+                "The angle in radians, from -pi/2 to pi/2",
+            )],
+        ),
+        |args| {
+            let a = num(&args[0])?;
+            if !(-1.0..=1.0).contains(&a) {
+                return Err(format!("arcsine needs a number from -1 to 1, got {a}").into());
+            }
+            Ok(vec![vec![Value::Number(a.asin())]])
+        },
+    );
+    add(
+        c,
+        spec(
+            "arccosine",
+            "Arccosine",
+            "math",
+            "The angle in radians whose cosine is the given number. The number must be between -1 and 1.",
+            &[
+                "acos",
+                "inverse cosine",
+                "angle from cosine",
+                "trigonometry",
+            ],
+            vec![
+                PortSpec::new("a", Number, "The cosine, from -1 to 1")
+                    .with_default(Value::Number(0.0)),
+            ],
+            vec![PortSpec::new(
+                "result",
+                Number,
+                "The angle in radians, from 0 to pi",
+            )],
+        ),
+        |args| {
+            let a = num(&args[0])?;
+            if !(-1.0..=1.0).contains(&a) {
+                return Err(format!("arccosine needs a number from -1 to 1, got {a}").into());
+            }
+            Ok(vec![vec![Value::Number(a.acos())]])
+        },
+    );
+    add(
+        c,
+        spec(
+            "arctangent2",
+            "Arctangent2",
+            "math",
+            "The direction angle in radians of the point (x, y), measured from the positive x axis, from -pi to pi. Unlike a plain arctangent it knows which quadrant the point is in. The point (0, 0) has no direction and is an error.",
+            &[
+                "atan2",
+                "direction angle",
+                "bearing",
+                "angle of a point",
+                "heading",
+                "trigonometry",
+            ],
+            vec![
+                PortSpec::new("y", Number, "The y coordinate").with_default(Value::Number(0.0)),
+                PortSpec::new("x", Number, "The x coordinate").with_default(Value::Number(1.0)),
+            ],
+            vec![PortSpec::new("result", Number, "The angle in radians")],
+        ),
+        |args| {
+            let (y, x) = (num(&args[0])?, num(&args[1])?);
+            if x == 0.0 && y == 0.0 {
+                return Err("the point (0, 0) has no direction".into());
+            }
+            Ok(vec![vec![Value::Number(finite(y.atan2(x))?)]])
+        },
+    );
+    unary(
+        c,
         "sine",
         "Sine",
         "The sine of an angle given in radians.",

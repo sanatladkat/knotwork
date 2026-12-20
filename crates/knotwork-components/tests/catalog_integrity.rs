@@ -57,7 +57,7 @@ fn every_component_is_documented() {
     // Raise this deliberately whenever a component is added or removed.
     assert_eq!(
         cat.len(),
-        94,
+        106,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {
@@ -101,7 +101,7 @@ fn every_component_is_documented() {
 /// Every other list input is exercised with three copies of the sample value.
 fn structured_list(id: &str) -> Option<Vec<Value>> {
     match id {
-        "offset_polygon" => Some(
+        "offset_polygon" | "polygon_area" | "polygon_centroid" => Some(
             [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]
                 .iter()
                 .map(|p| Value::Point(Point3::new(p[0], p[1], 0.0)))

@@ -175,6 +175,38 @@ pub fn register(c: &mut Catalog) {
     add(
         c,
         spec(
+            "vector_angle",
+            "Vector Angle",
+            "vectors",
+            "The angle between two vectors in radians, from 0 (same direction) to pi (opposite). Fails if either vector is the zero vector, which has no direction.",
+            &[
+                "angle between",
+                "between two vectors",
+                "how far apart in direction",
+                "alignment",
+            ],
+            vec![
+                PortSpec::new("a", Vector, "The first vector (not zero)"),
+                PortSpec::new("b", Vector, "The second vector (not zero)"),
+            ],
+            vec![PortSpec::new("angle", Number, "The angle in radians")],
+        ),
+        |args| {
+            let (a, b) = (vector(&args[0])?, vector(&args[1])?);
+            let (la, lb) = (len(&a), len(&b));
+            if la == 0.0 || lb == 0.0 {
+                return Err(
+                    "the zero vector has no direction, so it has no angle to another vector".into(),
+                );
+            }
+            let cos = ((a.x * b.x + a.y * b.y + a.z * b.z) / (la * lb)).clamp(-1.0, 1.0);
+            Ok(vec![vec![Value::Number(cos.acos())]])
+        },
+    );
+
+    add(
+        c,
+        spec(
             "unit_vector",
             "Unit Vector",
             "vectors",

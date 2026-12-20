@@ -301,6 +301,118 @@ pub fn register(c: &mut Catalog) {
     add_branch(
         c,
         spec(
+            "median",
+            "Median",
+            "lists",
+            "The middle value of a list of numbers. For an even count it is the mean of the two middle values. Fails on an empty list.",
+            &[
+                "middle value",
+                "50th percentile",
+                "typical value",
+                "statistics",
+            ],
+            vec![numbers_in()],
+            vec![PortSpec::new("median", Number, "The median")],
+        ),
+        |args| {
+            let mut n = numbers(args[0])?;
+            if n.is_empty() {
+                return Err("cannot take the median of an empty list".into());
+            }
+            n.sort_by(|a, b| a.total_cmp(b));
+            let m = n.len() / 2;
+            let v = if n.len() % 2 == 1 {
+                n[m]
+            } else {
+                (n[m - 1] + n[m]) / 2.0
+            };
+            Ok(vec![vec![Value::Number(v)]])
+        },
+    );
+
+    add_branch(
+        c,
+        spec(
+            "standard_deviation",
+            "Standard Deviation",
+            "lists",
+            "How spread out a list of numbers is: the population standard deviation (the square root of the mean squared distance from the average). One item gives 0. Fails on an empty list.",
+            &[
+                "spread",
+                "variation",
+                "deviation",
+                "sigma",
+                "statistics",
+                "variance",
+            ],
+            vec![numbers_in()],
+            vec![PortSpec::new(
+                "deviation",
+                Number,
+                "The population standard deviation",
+            )],
+        ),
+        |args| {
+            let n = numbers(args[0])?;
+            if n.is_empty() {
+                return Err("cannot take the standard deviation of an empty list".into());
+            }
+            let mean = n.iter().sum::<f64>() / n.len() as f64;
+            let var = n.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / n.len() as f64;
+            Ok(vec![vec![Value::Number(var.sqrt())]])
+        },
+    );
+
+    add_branch(
+        c,
+        spec(
+            "sub_list",
+            "Sub List",
+            "lists",
+            "Takes a run of items from a list of any type: count items starting at position start (the first item is position 0). It is an error if the run goes past the end of the list.",
+            &[
+                "slice",
+                "range of items",
+                "portion of list",
+                "cut list",
+                "section",
+                "chunk",
+            ],
+            vec![
+                any_in(),
+                PortSpec::new(
+                    "start",
+                    Number,
+                    "Position of the first item to keep (whole, 0 or more)",
+                )
+                .with_default(Value::Number(0.0)),
+                PortSpec::new("count", Number, "How many items to keep (whole, 0 or more)")
+                    .with_default(Value::Number(1.0)),
+            ],
+            vec![PortSpec::new("values", Any, "The selected items")],
+        ),
+        |args| {
+            let start = whole(num(&args[1][0])?, "start")?;
+            let count = whole(num(&args[2][0])?, "count")?;
+            if start < 0 || count < 0 {
+                return Err(format!(
+                    "start and count must be 0 or more, got start {start} and count {count}"
+                )
+                .into());
+            }
+            let len = args[0].len() as i64;
+            if start + count > len {
+                return Err(format!("the list has {len} items, so start {start} with count {count} runs past the end").into());
+            }
+            Ok(vec![
+                args[0][start as usize..(start + count) as usize].to_vec(),
+            ])
+        },
+    );
+
+    add_branch(
+        c,
+        spec(
             "merge",
             "Merge Lists",
             "lists",

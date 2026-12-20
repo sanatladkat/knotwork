@@ -7,7 +7,7 @@ use crate::{add_branch, boolean, num, point, spec};
 use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::style::{LineJoin, OutlineStyle};
 use knotwork_core::{
-    Catalog, Point3, PortSpec, Value,
+    Catalog, ComponentError, Point3, PortSpec, Value,
     ValueType::{Bool, Number, Point},
 };
 
@@ -22,7 +22,96 @@ fn area(ring: &[[f64; 2]]) -> f64 {
         / 2.0
 }
 
+/// The corners of a flat polygon with its signed area (positive when counter-clockwise).
+fn polygon(list: &[Value], what: &str) -> Result<(Vec<Point3>, f64), ComponentError> {
+    let pts: Vec<Point3> = list.iter().map(point).collect::<Result<_, _>>()?;
+    if pts.len() < 3 {
+        return Err(format!("{what} needs 3 or more points, got {}", pts.len()).into());
+    }
+    let twice: f64 = (0..pts.len())
+        .map(|i| {
+            let (a, b) = (&pts[i], &pts[(i + 1) % pts.len()]);
+            a.x * b.y - b.x * a.y
+        })
+        .sum();
+    if twice.abs() < 1e-12 {
+        return Err(format!("{what}: the points are in a straight line or on top of each other, so they enclose no area").into());
+    }
+    Ok((pts, twice / 2.0))
+}
+
 pub fn register(c: &mut Catalog) {
+    add_branch(
+        c,
+        spec(
+            "polygon_area",
+            "Polygon Area",
+            "polygons",
+            "The area enclosed by a flat polygon, using only X and Y. The corners go in order around the edge; either direction works. Fails for fewer than 3 points or points that enclose no area.",
+            &[
+                "area of shape",
+                "surface of polygon",
+                "how big",
+                "floor area",
+                "size of outline",
+            ],
+            vec![
+                PortSpec::new(
+                    "points",
+                    Point,
+                    "Corners in order around the polygon (3 or more)",
+                )
+                .as_list(),
+            ],
+            vec![PortSpec::new("area", Number, "The area, always positive")],
+        ),
+        |args| {
+            let (_, a) = polygon(args[0], "polygon_area")?;
+            Ok(vec![vec![Value::Number(a.abs())]])
+        },
+    );
+
+    add_branch(
+        c,
+        spec(
+            "polygon_centroid",
+            "Polygon Centroid",
+            "polygons",
+            "The centre of mass of a flat polygon's area, using X and Y. Z is taken from the first point. Fails for fewer than 3 points or points that enclose no area.",
+            &[
+                "centre of polygon",
+                "center of shape",
+                "balance point",
+                "middle of outline",
+                "centre of mass",
+            ],
+            vec![
+                PortSpec::new(
+                    "points",
+                    Point,
+                    "Corners in order around the polygon (3 or more)",
+                )
+                .as_list(),
+            ],
+            vec![PortSpec::new("centroid", Point, "The centroid")],
+        ),
+        |args| {
+            let (p, a) = polygon(args[0], "polygon_centroid")?;
+            let (mut cx, mut cy) = (0.0, 0.0);
+            for i in 0..p.len() {
+                let (u, v) = (&p[i], &p[(i + 1) % p.len()]);
+                let cross = u.x * v.y - v.x * u.y;
+                cx += (u.x + v.x) * cross;
+                cy += (u.y + v.y) * cross;
+            }
+            Ok(vec![vec![Value::Point(Point3::new(
+                cx / (6.0 * a),
+                cy / (6.0 * a),
+                p[0].z,
+            ))]])
+        },
+    );
+
     add_branch(
         c,
         spec(
