@@ -13,7 +13,15 @@
 </p>
 
 <p align="center">
-  <a href="https://sanatladkat.github.io/knotwork/app.html"><img src="docs/bracket.png" alt="A drilled bracket built from nodes and drawn in the browser, with a slider for every number" width="720"></a>
+  <a href="https://github.com/sanatladkat/knotwork/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sanatladkat/knotwork/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="https://github.com/sanatladkat/knotwork/releases"><img alt="Release" src="https://img.shields.io/github/v/release/sanatladkat/knotwork?style=flat-square"></a>
+  <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-b84a2c?style=flat-square&logo=rust&logoColor=white">
+  <img alt="Runs in the browser with WebAssembly" src="https://img.shields.io/badge/runs%20in-WebAssembly-654ff0?style=flat-square&logo=webassembly&logoColor=white">
+  <img alt="106 components" src="https://img.shields.io/badge/components-106-2563eb?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="https://sanatladkat.github.io/knotwork/app.html"><img src="docs/readme/hero.gif" alt="Dragging the sliders of a drilled bracket: the plate resizes round the hole and the post" width="760"></a>
 </p>
 
 ## What it is
@@ -24,10 +32,12 @@ A small node-graph engine written in Rust. It uses the model Grasshopper made fa
 
 <table>
 <tr>
-<td width="25%"><img src="web/media/donut.jpg" alt="A donut turned from a circle, cut open" width="100%"><br><sub><b>Revolve</b><br>spin a circle, cut it open</sub></td>
-<td width="25%"><img src="web/media/lofted_tower.jpg" alt="A tower lofted through curves" width="100%"><br><sub><b>Loft</b><br>curves become a surface</sub></td>
-<td width="25%"><img src="web/media/flatpack.jpg" alt="Flat panels with finger joints for a laser cutter" width="100%"><br><sub><b>Make</b><br>flat parts for a laser cutter</sub></td>
-<td width="25%"><img src="web/media/grid_net.jpg" alt="A grid read as rows and as columns" width="100%"><br><sub><b>Trees</b><br>a grid read two ways</sub></td>
+<td width="50%"><img src="docs/readme/revolve.jpg" alt="A donut turned from a circle and cut open" width="100%"><br><b>Revolve</b> · spin a circle, then cut it open</td>
+<td width="50%"><img src="docs/readme/loft.jpg" alt="A tower lofted through curves" width="100%"><br><b>Loft</b> · curves become a surface</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/readme/make.jpg" alt="Flat panels with finger joints for a laser cutter" width="100%"><br><b>Make</b> · flat parts for a laser cutter</td>
+<td width="50%"><img src="docs/readme/spiral.jpg" alt="A spiral of beads" width="100%"><br><b>Generate</b> · a spiral of beads from a handful of numbers</td>
 </tr>
 </table>
 
@@ -43,14 +53,12 @@ Choosing the right component is the hard part of visual scripting, so knotwork m
 
 ## Things you can do
 
-| | |
-|---|---|
-| **Play in the browser** | 14 examples, sliders for every number, drag to rotate. [Open the demo](https://sanatladkat.github.io/knotwork/app.html). |
-| **Share a model** | "Share link" copies a link that opens the same graph. No file to send. |
-| **Put it on your own page** | "Embed code" copies an iframe snippet that shows the model with just its sliders and the 3D view. |
-| **Cut it** | "Download SVG" writes the lines as a cut file in millimetres, ready for a laser cutter. |
-| **Script it** | The `knotwork` command line runs a JSON graph and prints the results, with `--json` for scripts. |
-| **Let an agent drive it** | `knotwork-mcp` is an MCP server: the agent searches the catalog, then validates and runs graphs. |
+- **Play in the browser.** 14 examples, a slider for every number, drag to rotate. [Open the demo](https://sanatladkat.github.io/knotwork/app.html).
+- **Share a model.** "Share link" copies a link that opens the same graph. No file to send.
+- **Put it on your own page.** "Embed code" copies an iframe snippet that shows the model with just its sliders and the 3D view.
+- **Cut it.** "Download SVG" writes the lines as a cut file in millimetres, ready for a laser cutter.
+- **Script it.** The `knotwork` command line runs a JSON graph and prints the results, with `--json` for scripts.
+- **Let an agent drive it.** `knotwork-mcp` is an MCP server: the agent searches the catalog, then validates and runs graphs.
 
 ## Install
 
