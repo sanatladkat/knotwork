@@ -17,7 +17,7 @@
   <a href="https://github.com/sanatladkat/knotwork/releases"><img alt="Release" src="https://img.shields.io/github/v/release/sanatladkat/knotwork?style=flat-square"></a>
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-b84a2c?style=flat-square&logo=rust&logoColor=white">
   <img alt="Runs in the browser with WebAssembly" src="https://img.shields.io/badge/runs%20in-WebAssembly-654ff0?style=flat-square&logo=webassembly&logoColor=white">
-  <img alt="106 components" src="https://img.shields.io/badge/components-106-2563eb?style=flat-square">
+  <img alt="107 components" src="https://img.shields.io/badge/components-107-2563eb?style=flat-square">
 </p>
 
 <p align="center">
@@ -113,7 +113,7 @@ The tools are written to be short, because agents pay for every word and every r
 
 ## What it can and cannot do yet
 
-It is an early prototype with **106 components**: math (trigonometry and its inverses, rounding, remap, clamp), lists and logic that work on any type, data-tree tools (graft, flatten, partition, flip, pick a branch), vectors, smooth curves (arcs in any axis plane, spirals, curves through points, offsets, outlines), lofted surfaces, solids (box, cylinder, sphere, extrude, revolve, move, union, difference, intersection, volume), flat polygons (area, centroid, offsets) and finger-jointed panels for sheet-cut boxes. Curves and solids use the `brepkit-math` and `brepkit` crates.
+It is an early prototype with **107 components**: math (trigonometry and its inverses, rounding, remap, clamp), lists and logic that work on any type, data-tree tools (graft, flatten, partition, flip, pick a branch), vectors, smooth curves (arcs in any axis plane, spirals, curves through points, offsets, outlines), lofted surfaces, solids (box, cylinder, sphere, extrude, revolve, move, union, difference, intersection, volume), flat polygons (area, centroid, offsets) and finger-jointed panels for sheet-cut boxes. Curves and solids use the `brepkit-math` and `brepkit` crates.
 
 Not there yet: mesh values, trimmed surfaces, joining curves or intersecting them, fillets, shells, and file export other than flat SVG. Round shapes are drawn as polygons. So it cannot do most real Grasshopper-style work today. [ROADMAP.md](ROADMAP.md) says what comes next.
 
