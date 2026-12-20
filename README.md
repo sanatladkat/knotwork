@@ -1,50 +1,73 @@
-# knotwork
+<h1 align="center">knotwork</h1>
 
-**[Try it in your browser](https://sanatladkat.github.io/knotwork/)** (no install, no account)
+<p align="center">
+  <b>Grasshopper-style node graphs, open source, in a browser tab.</b><br>
+  Build parametric models from nodes and wires. Every number becomes a slider. No install, no account.
+</p>
 
-[![A drilled bracket built from nodes and drawn in the browser](docs/bracket.png)](https://sanatladkat.github.io/knotwork/)
+<p align="center">
+  <a href="https://sanatladkat.github.io/knotwork/app.html"><b>Open the demo</b></a> ·
+  <a href="https://sanatladkat.github.io/knotwork/">Landing page</a> ·
+  <a href="https://github.com/sanatladkat/knotwork/releases">Download</a> ·
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
 
-**Grasshopper-style node graphs, open source, in a browser tab.** A small node-graph engine for visual programming, written in Rust and built so that **choosing the right component is not a guess**. It borrows the model of nodes, wires and data trees that Grasshopper made familiar, but it is standalone: it does not use, load or require Rhino or Grasshopper.
+<p align="center">
+  <a href="https://sanatladkat.github.io/knotwork/app.html"><img src="docs/bracket.png" alt="A drilled bracket built from nodes and drawn in the browser, with a slider for every number" width="720"></a>
+</p>
 
-> Status: early prototype. It runs graphs of 94 components from a JSON file: math (including trigonometry, remap and clamp), lists and logic that work on any type (including sort by key and remove duplicates), trees (graft, flatten, partition, flip, pick a branch, clean empty branches), vectors (add, scale, dot, cross, normalise, move a point along one), smooth curves (exact arcs in the XY, XZ or YZ plane, spirals and helices, curves through points, length, equal division, closest point, split, offset, turn into an outline for extrude or revolve; by the `brepkit-math` crate), lofted surfaces (a smooth skin through curves, point on surface, grid of points, area), solid bodies (box, cylinder, sphere, extrude or revolve a flat outline, move, union, difference, intersection, volume, bounds; the solid kernel is the `brepkit` crate), and geometry otherwise limited to points, lines and flat polygons (grids, circles, rotate, scale, divide, measure, offset a polygon, finger-jointed panels for sheet-cut boxes). There is an MCP server for agents, a browser demo, and a benchmark with two small results (see `bench/`). There are no mesh values yet (a mesh is only made to draw a solid or surface), surfaces come only from lofting (no trimming, no surface-solid operations), curves are single NURBS curves (no joining, no curve-curve intersection, offsets only for smooth planar curves), and solids come from basic shapes, extruded or revolved straight-edged outlines, and booleans (no fillets, shells or file export), so it cannot do most real Grasshopper-style work. See [ROADMAP.md](ROADMAP.md).
+## What it is
 
-## Why
+A small node-graph engine written in Rust. It uses the model Grasshopper made familiar (nodes, wires, data trees) but stands alone: it does not use, load or need Rhino or Grasshopper. The whole engine compiles to WebAssembly (about 2 MB), so a graph runs in the page, on the visitor's machine, with nothing to install and no server.
 
-In visual scripting tools, a big hurdle for designers is not wiring nodes together. It is knowing which of hundreds of components and plugins does the job, and how it treats lists and data trees. AI assistants that build such graphs often pick components that don't exist or do something different from what was asked.
+**Try this first:** open the demo, pick **bracket**, and drag `hole_radius`. The plate resizes round the hole and the post.
 
-knotwork tries a different approach:
+<table>
+<tr>
+<td width="25%"><img src="web/media/donut.jpg" alt="A donut turned from a circle, cut open" width="100%"><br><sub><b>Revolve</b><br>spin a circle, cut it open</sub></td>
+<td width="25%"><img src="web/media/lofted_tower.jpg" alt="A tower lofted through curves" width="100%"><br><sub><b>Loft</b><br>curves become a surface</sub></td>
+<td width="25%"><img src="web/media/flatpack.jpg" alt="Flat panels with finger joints for a laser cutter" width="100%"><br><sub><b>Make</b><br>flat parts for a laser cutter</sub></td>
+<td width="25%"><img src="web/media/grid_net.jpg" alt="A grid read as rows and as columns" width="100%"><br><sub><b>Trees</b><br>a grid read two ways</sub></td>
+</tr>
+</table>
 
-- Every component **describes itself**: id, plain-language description, the words people use for the task, typed inputs and outputs, defaults.
-- The catalog is **searchable by task**: `knotwork components search divide evenly` finds `range`.
-- The catalog is the **only** set of components that exist, so a human or an agent can't name one that isn't there.
-- Wires are **type-checked** before anything runs, and every error names the node and port.
-- A test checks that **every component produces exactly what it declares**.
+## What is different
+
+Choosing the right component is the hard part of visual scripting, so knotwork makes it hard to get wrong:
+
+- **Every component describes itself.** Id, plain-language description, the words people use for the task, typed inputs and outputs, defaults.
+- **The catalog is searchable by task.** `knotwork components search divide evenly` finds `range`.
+- **The catalog is the only set of components that exist.** A person or an AI agent cannot name one that is not there, and a near miss gets the closest real names.
+- **Wires are type-checked before anything runs**, and every error names the node and port.
+- **A test checks that every component produces exactly what it declares.**
+
+## Things you can do
+
+| | |
+|---|---|
+| **Play in the browser** | 14 examples, sliders for every number, drag to rotate. [Open the demo](https://sanatladkat.github.io/knotwork/app.html). |
+| **Share a model** | "Share link" copies a link that opens the same graph. No file to send. |
+| **Put it on your own page** | "Embed code" copies an iframe snippet that shows the model with just its sliders and the 3D view. |
+| **Cut it** | "Download SVG" writes the lines as a cut file in millimetres, ready for a laser cutter. |
+| **Script it** | The `knotwork` command line runs a JSON graph and prints the results, with `--json` for scripts. |
+| **Let an agent drive it** | `knotwork-mcp` is an MCP server: the agent searches the catalog, then validates and runs graphs. |
 
 ## Install
 
-Download a build for Linux, Windows or macOS (Apple silicon) from the [Releases page](https://github.com/sanatladkat/knotwork/releases). Each archive holds two programs, `knotwork` (command line) and `knotwork-mcp` (agent server), plus the example graphs. No Rust needed.
+Download a build for Linux, Windows or macOS (Apple silicon) from the [Releases page](https://github.com/sanatladkat/knotwork/releases). Each archive has two programs, `knotwork` (command line) and `knotwork-mcp` (agent server), and the example graphs. No Rust needed.
 
 ```sh
 knotwork components search divide evenly
+knotwork components describe range
 knotwork run examples/hello.json
 ```
 
-Or build from source (Rust, edition 2024): the commands in the next section.
+To build from source you need Rust (edition 2024): `cargo run -p knotwork-cli -- run examples/hello.json`.
 
-## Try it from source
+<details>
+<summary><b>A graph is just JSON</b> (the file behind <code>examples/hello.json</code>)</summary>
 
-Requires Rust (edition 2024).
-
-```sh
-cargo run -p knotwork-cli -- components search divide evenly
-cargo run -p knotwork-cli -- components describe range
-cargo run -p knotwork-cli -- run examples/hello.json
-cargo run -p knotwork-cli -- run examples/hello.json --json
-cargo run -p knotwork-cli -- run examples/polyline_stats.json
-cargo run -p knotwork-cli -- run examples/filter_points.json
-```
-
-`examples/hello.json` builds six points along a line, measures each one's distance from the origin, and draws a line from the origin to each:
+It builds six points along a line, measures each one's distance from the origin, and draws a line from the origin to each:
 
 ```json
 {
@@ -64,70 +87,41 @@ cargo run -p knotwork-cli -- run examples/filter_points.json
   ]
 }
 ```
+</details>
 
 ## Use it from an agent
 
-`knotwork-mcp` is a standard MCP server over stdio, with no arguments and no network access. Add it to any MCP client that supports stdio servers. Most take a config like this (use the real path to the program):
+`knotwork-mcp` is a standard MCP server over stdio, with no arguments and no network access. Add it to any MCP client that supports stdio servers:
 
 ```json
-{
-  "mcpServers": {
-    "knotwork": { "command": "/path/to/knotwork-mcp" }
-  }
-}
+{ "mcpServers": { "knotwork": { "command": "/path/to/knotwork-mcp" } } }
 ```
 
-Then ask your agent for something that needs a graph, for example: *"Using knotwork, make a row of 8 points 2 apart and raise each one by its distance from the first."* The server tells the agent how to work: search the catalog, read the ports, build a graph, validate it, run it. To check it by hand:
+Then ask for something that needs a graph, for example: *"Using knotwork, make a row of 8 points 2 apart and raise each one by its distance from the first."* The server tells the agent how to work: search the catalog, read the ports, build a graph, validate it, run it. Tools: `search_components`, `describe_component`, `list_components`, `validate_graph`, `run_graph`.
 
-```sh
-printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}' | knotwork-mcp
-```
+The tools are written to be short, because agents pay for every word and every retry: one-line search hits that include the ports, a four-line component summary, compact results, and errors that list the ports that do exist so one retry is enough.
 
-To build it yourself: `cargo build --release -p knotwork-mcp`, and the program is `target/release/knotwork-mcp`.
+**Does the catalog help?** Two small benchmarks. On 16 basic tasks, agents given only the graph format got 5 right and agents with catalog search got 16. On 10 design-style tasks, agents that could run graphs and read the errors got 10 right, as did the catalog agents, but needed about 2.6 times more tool calls. So a self-describing runner prevents most mistakes, and search makes it cheaper. Details and flaws: [bench/README.md](bench/README.md).
 
-Tools: `search_components`, `describe_component`, `list_components`, `validate_graph`, `run_graph`.
+## What it can and cannot do yet
 
-## Browser demo
+It is an early prototype with **106 components**: math (trigonometry and its inverses, rounding, remap, clamp), lists and logic that work on any type, data-tree tools (graft, flatten, partition, flip, pick a branch), vectors, smooth curves (arcs in any axis plane, spirals, curves through points, offsets, outlines), lofted surfaces, solids (box, cylinder, sphere, extrude, revolve, move, union, difference, intersection, volume), flat polygons (area, centroid, offsets) and finger-jointed panels for sheet-cut boxes. Curves and solids use the `brepkit-math` and `brepkit` crates.
 
-Try it: https://sanatladkat.github.io/knotwork/
+Not there yet: mesh values, trimmed surfaces, joining curves or intersecting them, fillets, shells, and file export other than flat SVG. Round shapes are drawn as polygons. So it cannot do most real Grasshopper-style work today. [ROADMAP.md](ROADMAP.md) says what comes next.
 
-The engine compiles to WebAssembly and the page runs the same tools an agent uses.
+## Contributing
 
-```
-rustup target add wasm32-unknown-unknown
-sh web/build.sh
-python -m http.server -d web 8000   # then open http://localhost:8000 (the landing page) or http://localhost:8000/app.html (the demo)
-```
+The easiest way in is one small component: a Rust function with a description, keywords, typed ports and a test. [CONTRIBUTING.md](CONTRIBUTING.md) walks through it, and the [good first issues](https://github.com/sanatladkat/knotwork/labels/good%20first%20issue) are sized for it. If you use Grasshopper or a similar tool, a note on which component you struggled to find is just as useful.
 
-Pick an example (14 of them: a fan of ribs, stairs, an attractor-driven facade, a spiral stair, a laser-cut name plate, a flat-pack box with finger joints, a drilled bracket, curved ribs, a lofted tower, a turned vase, a grid read as rows and as columns, a washer, a donut and a spiral of beads) and drag its sliders (every `number` node is one). Search for a component to add it, then connect it with the dropdowns on its card: each input can be a typed value or wired to another node's output. Each node shows its own result, and a "show" tick draws its points and lines. Drag the view to rotate it. Errors appear as a banner on the picture, which keeps the last good result. The "Describe it" box turns a request into a prompt you paste into any AI assistant (the prompt carries the catalog, so nothing is invented), then checks the answer you paste back and tells you exactly what is wrong. No account or key is involved. "Share link" copies a link that opens the same graph and the same drawn nodes, with no file to send. "Embed code" copies an iframe snippet that puts the model on another page with just its sliders and the 3D view. A node shows a warning when its inputs are lists of different lengths (the shorter list repeats its last item), when one plain list is reused in every branch of a tree, or when an input is empty so nothing is produced. Trees whose branches do not line up fail with a message that lists each input's branches and says how to fix it. The "Download SVG" button writes the visible lines as a cut file in millimetres (joined into closed paths), so the name plate can go straight to a laser cutter. The graph's JSON is under "advanced".
-
-## Built to be cheap for agents
-
-Agents pay for every word a tool returns and for every retry, so the tools are written to be short:
-- `describe_component` returns a four-line plain-text summary (about a quarter of the size of the full JSON for `range`; the full JSON stays available as structured data).
-- `search_components` returns one line per hit with the ports in it, so a describe call is often not needed.
-- Run results are compact JSON, and long lists are cut with a note.
-- A wrong port name gets an error that lists the ports that do exist, so one retry is enough. Unknown components get the nearest real names.
-
-The second benchmark found that retries are where the effort goes (agents without search used about 2.6 times more tool calls), which is why the errors carry the fix.
-
-## Does the catalog help an agent?
-
-Two small benchmarks. On 16 basic tasks, agents given only the graph format got 5 right (invented names, guessed ports) and agents with catalog search got 16. On 10 design-style tasks, agents that could run graphs and read the error messages got 10 right, as did the catalog agents, but needed about 2.6 times more tool calls. So a self-describing runner already prevents most mistakes; search makes it cheaper. Details and flaws: [bench/README.md](bench/README.md).
-
-## Layout
+## Under the hood
 
 | Crate | What it holds |
 |---|---|
 | `knotwork-core` | values, data trees, the component trait, the searchable catalog, the graph format and the evaluator |
 | `knotwork-components` | the standard components and the tests that keep them honest |
-| `knotwork-mcp` | an MCP server (stdio): agents search the catalog, then validate and run graphs |
+| `knotwork-mcp` | the MCP server |
 | `knotwork-wasm` | the engine and agent tools as WebAssembly, used by the page in `web/` |
-| `knotwork-bench` | scores agent-written graphs against hand-checked answers (see `bench/`) |
-| `knotwork-cli` | the `knotwork` command line, with `--json` output for scripts and agents |
+| `knotwork-bench` | scores agent-written graphs against hand-checked answers |
+| `knotwork-cli` | the `knotwork` command line |
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how list matching and data trees work.
-
-## Contributing
-
-Issues and ideas are welcome, especially from people who use Grasshopper or similar tools: which component did you struggle to find?
+How list matching and data trees work: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). To run the browser build locally: `rustup target add wasm32-unknown-unknown`, `sh web/build.sh`, then `python -m http.server -d web 8000`.
