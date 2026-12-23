@@ -379,6 +379,10 @@ $("embedcode").onclick = async () => {
 let sharedFailed = false;
 async function openShared() {
   const q = new URLSearchParams(location.hash.slice(1));
+  if (q.has("ex") && EXAMPLES[q.get("ex")]) {   // short link to a built-in example: #ex=facade_panels&embed=1
+    if (q.get("embed") === "1") document.body.classList.add("embed");
+    $("example").value = q.get("ex"); $("example").onchange(); return true;
+  }
   if (!q.has("g")) return false;
   try {
     const g = await decodeGraph(q.get("g"));
