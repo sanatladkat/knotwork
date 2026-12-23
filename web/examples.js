@@ -532,3 +532,5 @@ export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib
 
 // Opening camera for examples that look better from the side.
 export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 }, donut: { yaw: -0.5, pitch: 0.8 }, coil: { yaw: -0.5, pitch: 0.9 } };
+// Numbers worth reading at a glance: shown over the picture, and kept in share and embed links.
+export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"] };

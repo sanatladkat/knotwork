@@ -41,6 +41,11 @@
   #tools { position:absolute; right:14px; top:12px; display:flex; gap:8px; align-items:center; }
   #toolmsg { font-size:12px; color:var(--mute); }
   .warn { color:#9a5b00; margin-top:3px; }
+  #results { position:absolute; left:12px; top:12px; display:none; flex-direction:column; gap:6px; pointer-events:none; }
+  #results .r { background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:8px; padding:6px 12px; min-width:120px; }
+  #results .r b { display:block; font-size:22px; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #results .r span { font-size:12px; color:var(--mute); }
+  body.embed #results { left:12px; top:48px; }
   #hud { position:absolute; left:12px; bottom:10px; font-size:12px; color:var(--mute); pointer-events:none; }
   #count { position:absolute; right:14px; bottom:10px; font-size:12px; color:var(--mute); pointer-events:none; }
   #empty { position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center; color:var(--mute); padding:40px; pointer-events:none; }
@@ -87,6 +92,7 @@
 <main>
   <canvas id="glview" aria-hidden="true"></canvas>
   <canvas id="view" role="img" aria-label="3D view of the model. Drag to rotate, scroll to zoom."></canvas>
+  <div id="results" aria-live="polite"></div>
   <div id="banner"></div>
   <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
   <div id="tools"><span id="toolmsg"></span><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
@@ -95,7 +101,7 @@
 </main>
 <script type="module">
 import { load, collect, toSvg } from "./engine.js";
-import { EXAMPLES, FLAT, SHOWN, VIEWS } from "./examples.js";
+import { EXAMPLES, FLAT, READ, SHOWN, VIEWS } from "./examples.js";
 import { buildPrompt, extractGraph, fixRequest } from "./describe.js";
 
 const $ = (id) => document.getElementById(id);
@@ -223,6 +229,7 @@ function trisOf(m0) {
 const allMeshes = () => [...geometry.solids.map((s) => meshOf(s.recipe)), ...geometry.surfaces.map((s) => meshOf(s.data, "surface"))];
 let graph = null;
 let visibility = {};          // node id -> true/false; absent means "show only if nothing uses its output"
+let results = new Set();      // node ids whose value is shown over the picture, in the editor and in shared links
 const readouts = {};          // node id -> readout element
 const specs = {};
 
@@ -289,7 +296,21 @@ function run() {
     }).join("  |  ");
     for (const w of warns[id] || []) readouts[id].append(el("div", { className: "warn", textContent: "⚠ " + w }));
   }
+  drawResults(r.data.outputs);
   draw();
+}
+
+function drawResults(outputs) {
+  const box = $("results"), ids = graph.nodes.map((n) => n.id).filter((id) => results.has(id));
+  box.replaceChildren();
+  box.style.display = ids.length ? "flex" : "none";
+  for (const id of ids) {
+    const ports = outputs[id] || {}, first = Object.keys(ports)[0];
+    const items = first ? Object.values(ports[first]).flat() : [];
+    const one = items.length === 1 && typeof items[0] === "number";
+    const text = one ? String(Math.round(items[0] * 1000) / 1000) : `${items.length} item${items.length === 1 ? "" : "s"}`;
+    box.append(el("div", { className: "r" }, el("b", { textContent: text }), el("span", { textContent: id.replaceAll("_", " ") })));
+  }
 }
 
 $("dl").onclick = () => {
@@ -342,7 +363,8 @@ const shownIds = () => graph.nodes.filter((n) => isShown(n.id)).map((n) => n.id)
 async function linkFor(extra = "") {
   const flat = Math.abs(view.pitch - Math.PI / 2) < 0.01 ? "&top=1" : "";
   const show = `&show=${shownIds().map(encodeURIComponent).join(",")}`;
-  return `${location.origin}${location.pathname}#g=${await encodeGraph(graph)}${flat}${show}${extra}`;
+  const read = results.size ? `&read=${[...results].map(encodeURIComponent).join(",")}` : "";
+  return `${location.origin}${location.pathname}#g=${await encodeGraph(graph)}${flat}${show}${read}${extra}`;
 }
 $("share").onclick = async () => {
   const url = await linkFor();
@@ -365,6 +387,7 @@ async function openShared() {
     if (q.has("top")) Object.assign(view, { yaw: 0, pitch: Math.PI / 2 });
     if (q.get("embed") === "1") document.body.classList.add("embed");
     setGraph(g);
+    if (q.has("read")) { results = new Set(q.get("read").split(",").filter(Boolean)); run(); }
     if (q.has("show")) { const on = new Set(q.get("show").split(",").filter(Boolean)); for (const n of g.nodes) visibility[n.id] = on.has(n.id); renderNodes(); run(); }
     return true;
   } catch { sharedFailed = true; return false; }
@@ -483,8 +506,9 @@ function renderNodes() {
     const sp = spec(n.component);
     const card = el("div", { className: "card" }); card.dataset.id = n.id;
     const eye = el("input", { type: "checkbox", checked: isShown(n.id) }); eye.onchange = () => { visibility[n.id] = eye.checked; run(); };
-    const del = el("button", { textContent: "✕", title: "Remove this node" }); del.onclick = () => { graph.nodes = graph.nodes.filter((m) => m !== n); graph.wires = graph.wires.filter((w) => w.from.split(".")[0] !== n.id && w.to.split(".")[0] !== n.id); delete visibility[n.id]; structureChanged(); };
-    card.append(el("div", { className: "top" }, el("span", { className: "name", textContent: n.component }), el("span", { className: "id", textContent: n.id }), el("label", { className: "eye", title: "Draw this node's points and lines" }, eye, "show"), del));
+    const res = el("input", { type: "checkbox", checked: results.has(n.id) }); res.onchange = () => { res.checked ? results.add(n.id) : results.delete(n.id); run(); };
+    const del = el("button", { textContent: "✕", title: "Remove this node" }); del.onclick = () => { results.delete(n.id); graph.nodes = graph.nodes.filter((m) => m !== n); graph.wires = graph.wires.filter((w) => w.from.split(".")[0] !== n.id && w.to.split(".")[0] !== n.id); delete visibility[n.id]; structureChanged(); };
+    card.append(el("div", { className: "top" }, el("span", { className: "name", textContent: n.component }), el("span", { className: "id", textContent: n.id }), el("label", { className: "eye", title: "Draw this node's points and lines" }, eye, "show"), el("label", { className: "eye", title: "Show this node's number over the picture, also in shared links and embeds" }, res, "result"), del));
     if (sp) card.append(el("div", { className: "desc", title: sp.description, textContent: sp.description.split(/(?<=\.)\s/)[0] }));
     for (const p of sp?.inputs ?? []) {
       const wire = graph.wires.find((w) => w.to === `${n.id}.${p.name}`);
@@ -524,13 +548,14 @@ function addNode(componentId) {
   card?.scrollIntoView({ block: "nearest", behavior: "smooth" }); card?.classList.add("flash"); setTimeout(() => card?.classList.remove("flash"), 1500);
 }
 
-function setGraph(g) { graph = g; visibility = {}; $("banner").style.display = "none"; structureChanged(); }
+function setGraph(g) { graph = g; visibility = {}; results = new Set(); $("banner").style.display = "none"; structureChanged(); }
 
 $("example").onchange = () => {
   const name = $("example").value;
   Object.assign(view, FLAT.includes(name) ? { yaw: 0, pitch: Math.PI / 2 } : VIEWS[name] || { yaw: -0.7, pitch: 1.0 });   // flat parts open as a plan view
   setGraph(structuredClone(EXAMPLES[name]));
   for (const id of SHOWN[name] || []) visibility[id] = true;
+  results = new Set(READ[name] || []);
   renderNodes(); run();
 };
 $("graph").onchange = () => {
