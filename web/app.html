@@ -68,12 +68,17 @@
   #start .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; }
   #start .tpl { text-align:left; padding:0; border:1px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; overflow:hidden; font:inherit; color:inherit; }
   #start .tpl:hover, #start .tpl:focus-visible { border-color:var(--accent); box-shadow:0 2px 12px rgba(0,0,0,.08); outline:none; }
-  #start .tpl img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; background:#f1f1ef; }
+  #start .tpl img { display:block; width:100%; height:140px; object-fit:contain; background:#fafaf8; }
   #start .tpl div { padding:12px 14px 14px; } #start .tpl b { display:block; font-size:16px; margin:2px 0 4px; }
   #start .tpl small { color:var(--mute); font-size:13px; line-height:1.35; display:block; }
   #start .tag { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-weight:650; }
   #start .full { margin-top:26px; font-size:14px; color:var(--mute); } #start .full a { color:var(--accent); cursor:pointer; }
   body.embed:not(.guided) #png { display:none; }
+  body.embed:not(.guided) #savebtn, body.embed:not(.guided) #saveform { display:none; }
+  #saveform { display:none; gap:6px; align-items:center; } #saveform.on { display:flex; } #saveform input { width:190px; padding:5px 8px; }
+  #saved h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); } #saved { margin:0 0 30px; display:none; } #saved.on { display:block; }
+  #saved .row { display:flex; align-items:center; gap:10px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:#fff; margin:0 0 8px; }
+  #saved .row b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #saved .row small { color:var(--mute); }
   #clientbtn, #editbtn, #backbtn { display:none; } body.guided #clientbtn, body.guided #editbtn, body.guided #backbtn { display:inline-block; }
   body.guided #credit { display:none; }
   #ptitle { display:none; font-size:17px; font-weight:650; margin:2px 0 4px; line-height:1.25; }
@@ -90,6 +95,7 @@
 <div id="start" role="dialog" aria-label="Pick a starting point"><div class="wrap">
   <h1>What do you want to check or make?</h1>
   <p class="lead">Pick one. Change the numbers and watch the result update. Nothing to install.</p>
+  <div id="saved"><h2>Your pages</h2><div id="savedlist"></div></div>
   <div class="cards" id="cards"></div>
   <p class="full">Know node graphs? <a id="fulled" tabindex="0">Open the full editor</a>.</p>
 </div></div>
@@ -130,7 +136,7 @@
   <div id="results" aria-live="polite"></div>
   <div id="banner"></div>
   <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
-  <div id="tools"><span id="toolmsg"></span><button id="backbtn" title="Back to the starting points">&larr; Templates</button><button id="editbtn" title="See and change the node graph behind this">Open full editor</button><button id="png" title="Saves a picture of this view with its numbers and settings, ready to email">Save picture</button><button id="clientbtn" title="Copies a link to this page, with the numbers as they are now">Copy link to share</button><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
+  <div id="tools"><span id="toolmsg"></span><button id="backbtn" title="Back to the starting points">&larr; Templates</button><button id="editbtn" title="See and change the node graph behind this">Open full editor</button><span id="saveform"><input id="savename" type="text" aria-label="Name for this page" placeholder="Name this page"><button id="saveok">Save</button></span><button id="savebtn" title="Keeps this page in this browser, so you can come back to it">Save</button><button id="png" title="Saves a picture of this view with its numbers and settings, ready to email">Save picture</button><button id="clientbtn" title="Copies a link to this page, with the numbers as they are now">Copy link to share</button><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
   <a id="credit" href="./" target="_blank" rel="noopener">Made with Knotwork</a>
   <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
 </main>
@@ -675,7 +681,7 @@ function addNode(componentId) {
 function setGraph(g) { graph = g; visibility = {}; results = new Set(); page = {}; $("banner").style.display = "none"; structureChanged(); }
 
 $("example").onchange = () => {
-  const name = $("example").value;
+  const name = $("example").value; currentId = null;
   Object.assign(view, FLAT.includes(name) ? { yaw: 0, pitch: Math.PI / 2 } : VIEWS[name] || { yaw: -0.7, pitch: 1.0 });   // flat parts open as a plan view
   setGraph(structuredClone(EXAMPLES[name]));
   for (const id of SHOWN[name] || []) visibility[id] = true;
@@ -697,9 +703,56 @@ $("q").oninput = () => {
   if (!ul.children.length) ul.append(el("li", { textContent: "No match. Try different words.", style: "cursor:default" }));
 };
 
+// ---------- your pages: saved in this browser ----------
+const STORE = "knotwork.pages.v1";
+let currentId = null;
+const loadPages = () => { try { const v = JSON.parse(localStorage.getItem(STORE) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+const storePages = (list) => { try { localStorage.setItem(STORE, JSON.stringify(list)); return true; } catch { return false; } };
+function snapshot(name) {
+  return { id: currentId || `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, savedAt: Date.now(), graph: structuredClone(graph), page: structuredClone(page), results: [...results], show: shownIds(), view: { yaw: view.yaw, pitch: view.pitch, zoom: view.zoom }, guided: document.body.classList.contains("guided") };
+}
+function savePage(name) {
+  const rec = snapshot(name), list = loadPages(), i = list.findIndex((x) => x.id === rec.id);
+  if (i >= 0) list[i] = rec; else list.unshift(rec);
+  if (!storePages(list)) { toolSay("Could not save. This browser is blocking storage, or it is full."); return false; }
+  currentId = rec.id; toolSay(`Saved “${name}” in this browser.`); return true;
+}
+function openPage(rec) {
+  Object.assign(view, rec.view || {});
+  setGraph(structuredClone(rec.graph));
+  visibility = {}; for (const n of graph.nodes) visibility[n.id] = (rec.show || []).includes(n.id);
+  results = new Set(rec.results || []); page = structuredClone(rec.page || {});
+  currentId = rec.id;
+  document.body.classList.toggle("embed", !!rec.guided); document.body.classList.toggle("guided", !!rec.guided);
+  $("start").classList.remove("on"); history.replaceState(null, "", location.pathname);
+  renderNodes(); buildSliders(); renderPageForm(); run();
+}
+function renderSaved() {
+  const list = loadPages(), box = $("savedlist"); box.replaceChildren();
+  $("saved").classList.toggle("on", list.length > 0);
+  for (const rec of list) {
+    const when = new Date(rec.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    const open = el("button", { textContent: "Open" }), dup = el("button", { textContent: "Duplicate" }), del = el("button", { textContent: "Delete" });
+    open.onclick = () => openPage(rec);
+    dup.onclick = () => { const l = loadPages(); l.unshift({ ...structuredClone(rec), id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: `${rec.name} (copy)`, savedAt: Date.now() }); storePages(l); renderSaved(); };
+    del.onclick = () => { if (del.textContent === "Delete") { del.textContent = "Sure?"; setTimeout(() => { del.textContent = "Delete"; }, 2500); return; } storePages(loadPages().filter((x) => x.id !== rec.id)); if (currentId === rec.id) currentId = null; renderSaved(); };
+    box.append(el("div", { className: "row" }, el("b", { textContent: rec.name }), el("small", { textContent: when }), open, dup, del));
+  }
+}
+$("savebtn").onclick = () => {
+  const known = loadPages().find((x) => x.id === currentId);
+  if (known) { savePage(known.name); return; }   // saving again updates the page you opened
+  $("savebtn").style.display = "none"; $("saveform").classList.add("on");
+  $("savename").value = page.title || "My page"; $("savename").focus(); $("savename").select();
+};
+const finishSave = () => { const name = $("savename").value.trim() || "My page"; if (savePage(name)) endSaveForm(); };
+const endSaveForm = () => { $("saveform").classList.remove("on"); $("savebtn").style.display = ""; };
+$("saveok").onclick = finishSave;
+$("savename").onkeydown = (e) => { if (e.key === "Enter") finishSave(); if (e.key === "Escape") endSaveForm(); };
+
 // ---------- start screen ----------
 function enterGuided(id) {
-  $("start").classList.remove("on");
+  $("start").classList.remove("on"); currentId = null;
   document.body.classList.add("embed", "guided");
   $("example").value = id; $("example").onchange();
   history.replaceState(null, "", `#ex=${id}&guided=1`);
@@ -709,7 +762,7 @@ for (const t of TEMPLATES) {
   b.onclick = () => enterGuided(t.id); $("cards").append(b);
 }
 $("fulled").onclick = $("fulled").onkeydown = (e) => { if (e.type === "click" || e.key === "Enter") { $("start").classList.remove("on"); history.replaceState(null, "", location.pathname); } };
-$("backbtn").onclick = () => $("start").classList.add("on");
+$("backbtn").onclick = () => { renderSaved(); $("start").classList.add("on"); };
 $("editbtn").onclick = () => { document.body.classList.remove("embed", "guided"); buildSliders(); renderPageForm(); history.replaceState(null, "", location.pathname); };
 $("clientbtn").onclick = async () => {
   const url = await linkFor("&embed=1");
@@ -717,7 +770,7 @@ $("clientbtn").onclick = async () => {
 };
 const firstVisit = !location.hash && !location.search;
 if (!(await openShared())) { setGraph(structuredClone(EXAMPLES.fan)); if (sharedFailed) showError("That link could not be opened. It may be cut off, so the first example is shown instead."); }
-if (firstVisit) $("start").classList.add("on");
+if (firstVisit) { renderSaved(); $("start").classList.add("on"); }
 // A slow turntable, for embeds and demos: add spin=1 to the address (after the # or after the ?).
 if (new URLSearchParams(location.search).has("spin") || new URLSearchParams(location.hash.slice(1)).has("spin")) {
   const turn = () => { if (!drag) { view.yaw += 0.005; draw(); } requestAnimationFrame(turn); };
