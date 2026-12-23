@@ -23,7 +23,7 @@ fn area(ring: &[[f64; 2]]) -> f64 {
 }
 
 /// The corners of a flat polygon with its signed area (positive when counter-clockwise).
-fn polygon(list: &[Value], what: &str) -> Result<(Vec<Point3>, f64), ComponentError> {
+pub(crate) fn polygon(list: &[Value], what: &str) -> Result<(Vec<Point3>, f64), ComponentError> {
     let pts: Vec<Point3> = list.iter().map(point).collect::<Result<_, _>>()?;
     if pts.len() < 3 {
         return Err(format!("{what} needs 3 or more points, got {}", pts.len()).into());

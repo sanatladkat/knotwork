@@ -9,6 +9,7 @@ mod geometry;
 mod lists;
 mod logic;
 mod math;
+mod packing;
 mod polygons;
 mod sets;
 mod solids;
@@ -34,6 +35,7 @@ pub fn standard_catalog() -> Catalog {
         geometry::register,
         vectors::register,
         polygons::register,
+        packing::register,
         fabrication::register,
         trees::register,
         solids::register,

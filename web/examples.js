@@ -537,18 +537,84 @@ EXAMPLES.flat_pack_box = {
   g.wires.push({ from: prev, to: "piece_lengths.line" }, { from: "piece_lengths.length", to: "cut_length.values" });
 }
 
+// Circles of mixed sizes packed into a rectangle: how many fit, and how much of the area they cover.
+// The sizes come from a fixed pseudo-random sequence, so the same sliders always give the same picture.
+EXAMPLES.circle_packing = {
+  nodes: [
+    { id: "count", component: "number", inputs: { value: 40 } },
+    { id: "largest", component: "number", inputs: { value: 6 } },
+    { id: "smallest", component: "number", inputs: { value: 2 } },
+    { id: "gap", component: "number", inputs: { value: 0.5 } },
+    { id: "width", component: "number", inputs: { value: 60 } },
+    { id: "height", component: "number", inputs: { value: 40 } },
+    { id: "last_step", component: "subtract", inputs: { b: 1 } },
+    { id: "numbering", component: "range", inputs: { from: 1 } },
+    { id: "scatter", component: "multiply", inputs: { b: 0.618034 } },
+    { id: "unit", component: "modulo", inputs: { b: 1 } },
+    { id: "spread", component: "subtract" },
+    { id: "scaled", component: "multiply" },
+    { id: "sizes", component: "add" },
+    { id: "corner_a", component: "construct_point" },
+    { id: "corner_b", component: "construct_point" },
+    { id: "corner_c", component: "construct_point" },
+    { id: "corner_d", component: "construct_point" },
+    { id: "edge_ab", component: "merge" },
+    { id: "edge_abc", component: "merge" },
+    { id: "boundary", component: "merge" },
+    { id: "pack", component: "pack_circles" },
+    { id: "circles", component: "arc_curve", inputs: { end_angle: 360 } },
+    { id: "side_1", component: "line" },
+    { id: "side_2", component: "line" },
+    { id: "side_3", component: "line" },
+    { id: "side_4", component: "line" },
+  ],
+  wires: [
+    { from: "count.value", to: "last_step.a" },
+    { from: "count.value", to: "numbering.to" }, { from: "last_step.result", to: "numbering.steps" },
+    { from: "numbering.values", to: "scatter.a" },
+    { from: "scatter.result", to: "unit.a" },
+    { from: "largest.value", to: "spread.a" }, { from: "smallest.value", to: "spread.b" },
+    { from: "unit.result", to: "scaled.a" }, { from: "spread.result", to: "scaled.b" },
+    { from: "scaled.result", to: "sizes.a" }, { from: "smallest.value", to: "sizes.b" },
+    { from: "width.value", to: "corner_b.x" },
+    { from: "width.value", to: "corner_c.x" }, { from: "height.value", to: "corner_c.y" },
+    { from: "height.value", to: "corner_d.y" },
+    { from: "corner_a.point", to: "edge_ab.a" }, { from: "corner_b.point", to: "edge_ab.b" },
+    { from: "edge_ab.values", to: "edge_abc.a" }, { from: "corner_c.point", to: "edge_abc.b" },
+    { from: "edge_abc.values", to: "boundary.a" }, { from: "corner_d.point", to: "boundary.b" },
+    { from: "sizes.result", to: "pack.radii" }, { from: "boundary.values", to: "pack.boundary" }, { from: "gap.value", to: "pack.gap" },
+    { from: "pack.centres", to: "circles.center" }, { from: "pack.radii", to: "circles.radius" },
+    { from: "corner_a.point", to: "side_1.start" }, { from: "corner_b.point", to: "side_1.end" },
+    { from: "corner_b.point", to: "side_2.start" }, { from: "corner_c.point", to: "side_2.end" },
+    { from: "corner_c.point", to: "side_3.start" }, { from: "corner_d.point", to: "side_3.end" },
+    { from: "corner_d.point", to: "side_4.start" }, { from: "corner_a.point", to: "side_4.end" },
+  ],
+};
+
 // Examples that are flat, so the page opens them looking straight down.
-export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
+export const FLAT = ["circle_packing", "sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { flat_pack_box: ["base_edge", "front_edge", "back_edge", "side_a_edge", "side_b_edge", "lid_edge"], bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], coil: ["spiral", "dots"], grid_net: ["row_curves", "column_curves"] };
+export const SHOWN = { circle_packing: ["circles", "side_1", "side_2", "side_3", "side_4"], flat_pack_box: ["base_edge", "front_edge", "back_edge", "side_a_edge", "side_b_edge", "lid_edge"], bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], coil: ["spiral", "dots"], grid_net: ["row_curves", "column_curves"] };
 
 // Opening camera for examples that look better from the side.
 export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 }, donut: { yaw: -0.5, pitch: 0.8 }, coil: { yaw: -0.5, pitch: 0.9 } };
 // Numbers worth reading at a glance: shown over the picture, and kept in share and embed links.
-export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"], lofted_tower: ["cladding"], flat_pack_box: ["cut_length"], bracket: ["size:volume"] };
+export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"], lofted_tower: ["cladding"], circle_packing: ["pack:placed", "pack:left_out", "pack:filled"], flat_pack_box: ["cut_length"], bracket: ["size:volume"] };
 // What a client sees for an example: a title, plain names and ranges for the sliders, plain names for the results.
 export const PAGE = {
+  circle_packing: {
+    title: "Circle packing: how many fit?",
+    sliders: {
+      count: { label: "Circles to fit", min: 5, max: 150 },
+      largest: { label: "Largest radius", min: 2, max: 15 },
+      smallest: { label: "Smallest radius", min: 1, max: 10 },
+      gap: { label: "Clear gap", min: 0, max: 3 },
+      width: { label: "Width", min: 20, max: 120 },
+      height: { label: "Height", min: 20, max: 120 },
+    },
+    results: { "pack:placed": "Circles that fit", "pack:left_out": "Circles left out", "pack:filled": "Share of area covered" },
+  },
   lofted_tower: {
     title: "Tower: shape it with four numbers",
     sliders: {
@@ -598,6 +664,7 @@ export const PAGE = {
 };
 // The start screen: what a newcomer can pick. Each opens as a client page, with a way into the full editor.
 export const TEMPLATES = [
+  { id: "circle_packing", tag: "Fit", title: "Circle packing", blurb: "Fit circles of mixed sizes into a rectangle. See how many fit and how much area they cover.", img: "media/t_pack.jpg" },
   { id: "facade_panels", tag: "Check", title: "Facade rib check", blurb: "Snap rib lengths to a cutting module and see how many different lengths you would cut.", img: "media/t_facade.jpg" },
   { id: "lofted_tower", tag: "Make", title: "Tower", blurb: "A lofted tower through three circles. Change the radii and the height.", img: "media/t_tower.jpg" },
   { id: "flat_pack_box", tag: "Make", title: "Flat-pack box", blurb: "A laser-cut box with finger joints, a lid and a kerf setting.", img: "media/t_box.jpg" },

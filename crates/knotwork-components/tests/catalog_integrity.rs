@@ -57,7 +57,7 @@ fn every_component_is_documented() {
     // Raise this deliberately whenever a component is added or removed.
     assert_eq!(
         cat.len(),
-        109,
+        110,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {
@@ -99,21 +99,22 @@ fn every_component_is_documented() {
 
 /// Lists that must have real structure to mean anything (three equal points are not a polygon).
 /// Every other list input is exercised with three copies of the sample value.
-fn structured_list(id: &str) -> Option<Vec<Value>> {
-    match id {
-        "offset_polygon" | "polygon_area" | "polygon_centroid" => Some(
+fn structured_list(id: &str, port: &str) -> Option<Vec<Value>> {
+    match (id, port) {
+        ("offset_polygon" | "polygon_area" | "polygon_centroid", _)
+        | ("pack_circles", "boundary") => Some(
             [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]
                 .iter()
                 .map(|p| Value::Point(Point3::new(p[0], p[1], 0.0)))
                 .collect(),
         ),
-        "solid_extrude" => Some(
+        ("solid_extrude", _) => Some(
             [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]
                 .iter()
                 .map(|p| Value::Point(Point3::new(p[0], p[1], 0.0)))
                 .collect(),
         ),
-        "solid_revolve" => Some(
+        ("solid_revolve", _) => Some(
             [[1.0, 0.0], [5.0, 0.0], [5.0, 10.0], [1.0, 10.0]]
                 .iter()
                 .map(|p| Value::Point(Point3::new(p[0], 0.0, p[1])))
@@ -197,7 +198,7 @@ fn run_sample(
             .iter()
             .zip(&singles)
             .map(|(p, v)| match p.access {
-                Access::List => structured_list(id).unwrap_or_else(|| vec![v.clone(); 3]),
+                Access::List => structured_list(id, &p.name).unwrap_or_else(|| vec![v.clone(); 3]),
                 Access::Item => vec![v.clone()],
             })
             .collect();
