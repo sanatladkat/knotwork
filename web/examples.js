@@ -536,6 +536,37 @@ export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { 
 export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"] };
 // What a client sees for an example: a title, plain names and ranges for the sliders, plain names for the results.
 export const PAGE = {
+  lofted_tower: {
+    title: "Tower: shape it with four numbers",
+    sliders: {
+      base_radius: { label: "Radius at the base (m)", min: 4, max: 30 },
+      waist_radius: { label: "Radius at the waist (m)", min: 3, max: 30 },
+      top_radius: { label: "Radius at the top (m)", min: 4, max: 30 },
+      height: { label: "Total height (m)", min: 10, max: 100 },
+    },
+  },
+  flat_pack_box: {
+    title: "Flat-pack box for a laser cutter",
+    sliders: {
+      length: { label: "Length (mm)", min: 30, max: 200 },
+      width: { label: "Width (mm)", min: 30, max: 200 },
+      height: { label: "Height (mm)", min: 15, max: 120 },
+      thickness: { label: "Sheet thickness (mm)", min: 1, max: 10 },
+      finger: { label: "Finger joint size (mm)", min: 4, max: 20 },
+      kerf: { label: "Laser kerf (mm)", min: 0, max: 0.5 },
+    },
+  },
+  bracket: {
+    title: "Mounting bracket: adjust it to fit",
+    sliders: {
+      extra_length: { label: "Extra length (mm)", min: 0, max: 100 },
+      extra_depth: { label: "Extra depth (mm)", min: 0, max: 60 },
+      thickness: { label: "Plate thickness (mm)", min: 2, max: 20 },
+      hole_radius: { label: "Hole radius (mm)", min: 2, max: 20 },
+      post_radius: { label: "Post radius (mm)", min: 2, max: 20 },
+      post_height: { label: "Post height (mm)", min: 5, max: 60 },
+    },
+  },
   facade_panels: {
     title: "Facade rib check: how many different lengths?",
     sliders: {
@@ -549,4 +580,11 @@ export const PAGE = {
     results: { distinct_sizes: "Different rib lengths to cut", ribs_total: "Ribs in total", avg_error: "Average rounding error (m)" },
   },
 };
+// The start screen: what a newcomer can pick. Each opens as a client page, with a way into the full editor.
+export const TEMPLATES = [
+  { id: "facade_panels", tag: "Check", title: "Facade rib check", blurb: "Snap rib lengths to a cutting module and see how many different lengths you would cut.", img: "media/t_facade.jpg" },
+  { id: "lofted_tower", tag: "Make", title: "Tower", blurb: "A lofted tower through three circles. Change the radii and the height.", img: "media/t_tower.jpg" },
+  { id: "flat_pack_box", tag: "Make", title: "Flat-pack box", blurb: "A laser-cut box with finger joints, a lid and a kerf setting.", img: "media/t_box.jpg" },
+  { id: "bracket", tag: "Make", title: "Mounting bracket", blurb: "A solid bracket with a hole and a post. Adjust it to fit.", img: "media/t_bracket.jpg" },
+];
 

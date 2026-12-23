@@ -1,7 +1,8 @@
 // Run with: node web/smoke.mjs   (after building the wasm file into web/)
 import { readFileSync } from "node:fs";
 import { load, collect, toSvg } from "./engine.js";
-import { EXAMPLES, PAGE, READ } from "./examples.js";
+import { EXAMPLES, PAGE, READ, TEMPLATES } from "./examples.js";
+import { existsSync } from "node:fs";
 
 const k = await load(readFileSync(new URL("./knotwork.wasm", import.meta.url)));
 let failed = 0;
@@ -268,5 +269,11 @@ for (const [name, pg] of Object.entries(PAGE)) {
   check(`client page for ${name}: every named result is a node`, Object.keys(pg.results || {}).every((i) => ids.has(i)));
 }
 for (const [name, list] of Object.entries(READ)) check(`result cards for ${name} are nodes`, list.every((i) => EXAMPLES[name].nodes.some((n) => n.id === i)));
+for (const t of TEMPLATES) {
+  check(`start screen: ${t.id} is an example with a client page`, !!EXAMPLES[t.id] && !!PAGE[t.id]);
+  check(`start screen: picture for ${t.id} exists`, existsSync(new URL("./" + t.img, import.meta.url)));
+  const nums = new Set(EXAMPLES[t.id].nodes.filter((n) => n.component === "number").map((n) => n.id));
+  check(`start screen: every number in ${t.id} has a plain name`, [...nums].every((i) => PAGE[t.id].sliders?.[i]?.label));
+}
 console.log(failed ? `${failed} FAILED` : "all passed");
 process.exit(failed ? 1 : 0);

@@ -61,6 +61,20 @@
   body.embed #count { display:none; }
   body.embed .slider { grid-template-columns: 1fr auto; grid-template-areas: "l o" "i i"; row-gap:2px; margin:8px 0; }
   body.embed .slider span { grid-area:l; } body.embed .slider output { grid-area:o; } body.embed .slider input { grid-area:i; width:100%; }
+  #start { position:fixed; inset:0; z-index:50; background:var(--bg); overflow:auto; display:none; }
+  #start.on { display:block; }
+  #start .wrap { max-width:960px; margin:0 auto; padding:48px 24px; }
+  #start h1 { font-size:30px; margin:0 0 6px; } #start p.lead { color:var(--mute); margin:0 0 28px; font-size:16px; }
+  #start .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; }
+  #start .tpl { text-align:left; padding:0; border:1px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; overflow:hidden; font:inherit; color:inherit; }
+  #start .tpl:hover, #start .tpl:focus-visible { border-color:var(--accent); box-shadow:0 2px 12px rgba(0,0,0,.08); outline:none; }
+  #start .tpl img { display:block; width:100%; aspect-ratio:16/10; object-fit:cover; background:#f1f1ef; }
+  #start .tpl div { padding:12px 14px 14px; } #start .tpl b { display:block; font-size:16px; margin:2px 0 4px; }
+  #start .tpl small { color:var(--mute); font-size:13px; line-height:1.35; display:block; }
+  #start .tag { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-weight:650; }
+  #start .full { margin-top:26px; font-size:14px; color:var(--mute); } #start .full a { color:var(--accent); cursor:pointer; }
+  #clientbtn, #editbtn, #backbtn { display:none; } body.guided #clientbtn, body.guided #editbtn, body.guided #backbtn { display:inline-block; }
+  body.guided #credit { display:none; }
   #ptitle { display:none; font-size:17px; font-weight:650; margin:2px 0 4px; line-height:1.25; }
   body.embed aside > #ptitle.has { display:block; }
   #pagepanel .row { display:grid; grid-template-columns: minmax(0,1fr) 52px 52px 22px; gap:6px; align-items:center; margin:4px 0; font-size:12.5px; }
@@ -72,6 +86,12 @@
 </style>
 </head>
 <body>
+<div id="start" role="dialog" aria-label="Pick a starting point"><div class="wrap">
+  <h1>What do you want to check or make?</h1>
+  <p class="lead">Pick one. Change the numbers and watch the result update. Nothing to install.</p>
+  <div class="cards" id="cards"></div>
+  <p class="full">Know node graphs? <a id="fulled" tabindex="0">Open the full editor</a>.</p>
+</div></div>
 <aside>
   <div>
     <h1>Knotwork</h1>
@@ -109,13 +129,13 @@
   <div id="results" aria-live="polite"></div>
   <div id="banner"></div>
   <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
-  <div id="tools"><span id="toolmsg"></span><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
+  <div id="tools"><span id="toolmsg"></span><button id="backbtn" title="Back to the starting points">&larr; Templates</button><button id="editbtn" title="See and change the node graph behind this">Open full editor</button><button id="clientbtn" title="Copies a link to this page, with the numbers as they are now">Copy link to share</button><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
   <a id="credit" href="./" target="_blank" rel="noopener">Made with Knotwork</a>
   <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
 </main>
 <script type="module">
 import { load, collect, toSvg } from "./engine.js";
-import { EXAMPLES, FLAT, PAGE, READ, SHOWN, VIEWS } from "./examples.js";
+import { EXAMPLES, FLAT, PAGE, READ, SHOWN, TEMPLATES, VIEWS } from "./examples.js";
 import { buildPrompt, extractGraph, fixRequest } from "./describe.js";
 
 const $ = (id) => document.getElementById(id);
@@ -402,7 +422,8 @@ let sharedFailed = false;
 async function openShared() {
   const q = new URLSearchParams(location.hash.slice(1));
   if (q.has("ex") && EXAMPLES[q.get("ex")]) {   // short link to a built-in example: #ex=facade_panels&embed=1
-    if (q.get("embed") === "1") document.body.classList.add("embed");
+    if (q.get("embed") === "1" || q.get("guided") === "1") document.body.classList.add("embed");
+    if (q.get("guided") === "1") document.body.classList.add("guided");
     $("example").value = q.get("ex"); $("example").onchange(); return true;
   }
   if (!q.has("g")) return false;
@@ -636,7 +657,27 @@ $("q").oninput = () => {
   if (!ul.children.length) ul.append(el("li", { textContent: "No match. Try different words.", style: "cursor:default" }));
 };
 
+// ---------- start screen ----------
+function enterGuided(id) {
+  $("start").classList.remove("on");
+  document.body.classList.add("embed", "guided");
+  $("example").value = id; $("example").onchange();
+  history.replaceState(null, "", `#ex=${id}&guided=1`);
+}
+for (const t of TEMPLATES) {
+  const b = el("button", { className: "tpl" }, el("img", { src: t.img, alt: "", loading: "lazy" }), el("div", {}, el("span", { className: "tag", textContent: t.tag }), el("b", { textContent: t.title }), el("small", { textContent: t.blurb })));
+  b.onclick = () => enterGuided(t.id); $("cards").append(b);
+}
+$("fulled").onclick = $("fulled").onkeydown = (e) => { if (e.type === "click" || e.key === "Enter") { $("start").classList.remove("on"); history.replaceState(null, "", location.pathname); } };
+$("backbtn").onclick = () => $("start").classList.add("on");
+$("editbtn").onclick = () => { document.body.classList.remove("embed", "guided"); buildSliders(); renderPageForm(); history.replaceState(null, "", location.pathname); };
+$("clientbtn").onclick = async () => {
+  const url = await linkFor("&embed=1");
+  try { await navigator.clipboard.writeText(url); toolSay("Link copied. Send it to anyone."); } catch { toolSay("Could not copy. Allow clipboard access and try again."); }
+};
+const firstVisit = !location.hash && !location.search;
 if (!(await openShared())) { setGraph(structuredClone(EXAMPLES.fan)); if (sharedFailed) showError("That link could not be opened. It may be cut off, so the first example is shown instead."); }
+if (firstVisit) $("start").classList.add("on");
 // A slow turntable, for embeds and demos: add spin=1 to the address (after the # or after the ?).
 if (new URLSearchParams(location.search).has("spin") || new URLSearchParams(location.hash.slice(1)).has("spin")) {
   const turn = () => { if (!drag) { view.yaw += 0.005; draw(); } requestAnimationFrame(turn); };
