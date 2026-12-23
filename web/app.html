@@ -36,7 +36,7 @@
   .port input.badjson { border-color:var(--err); }
   .readout { margin-top:5px; padding-top:5px; border-top:1px dashed var(--line); font-size:12px; color:var(--mute); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
   .eye { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--mute); }
-  main { position:relative; min-height:300px; } canvas { width:100%; height:100%; display:block; cursor:grab; } canvas:active { cursor:grabbing; } main canvas { position:absolute; inset:0; } #glview { pointer-events:none; }
+  main { position:relative; min-height:300px; } canvas { width:100%; height:100%; display:block; cursor:grab; touch-action:none; } canvas:active { cursor:grabbing; } main canvas { position:absolute; inset:0; } #glview { pointer-events:none; }
   #banner { position:absolute; left:12px; right:12px; top:12px; background:var(--errbg); color:var(--err); border:1px solid #f1b8b3; border-radius:8px; padding:8px 12px; font-size:13px; display:none; }
   #tools { position:absolute; right:14px; top:12px; display:flex; gap:8px; align-items:center; }
   #toolmsg { font-size:12px; color:var(--mute); }
@@ -88,7 +88,20 @@
   #pagepanel input[type=text], #pagepanel input[type=number] { width:100%; min-width:0; box-sizing:border-box; }
   #pagepanel .id { color:var(--mute); font-size:11px; }
   .slider input { min-width:0; }
-  @media (max-width: 800px) { body.embed { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height:auto; } main { order:-1; height:55vh; } aside { border-right:0; } }
+  .sm { display:none; }
+  @media (max-width: 800px) {
+    .lg { display:none; } .sm { display:inline; }
+    #tools { left:8px; right:8px; top:8px; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+    #tools button { padding:6px 10px; font-size:13px; white-space:nowrap; } #toolmsg { order:-1; flex-basis:100%; text-align:right; }
+    #results { top:auto; bottom:30px; left:8px; right:8px; flex-direction:row; flex-wrap:wrap; gap:6px; }
+    #results .r { padding:4px 10px; min-width:0; } #results .r b { font-size:17px; } #results .r span { font-size:11px; }
+    body.embed #results { top:auto; left:8px; }
+    #credit { top:auto; bottom:8px; left:auto; right:8px; }
+    #start .wrap { padding:28px 16px; } #start h1 { font-size:24px; } #start p.lead { font-size:14px; margin-bottom:18px; }
+    #start .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    #start .tpl img { height:92px; } #start .tpl div { padding:8px 10px 10px; } #start .tpl b { font-size:14px; } #start .tpl small { font-size:12px; }
+    #saved .row { flex-wrap:wrap; } #saved .row small { order:3; }
+ body.embed { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height:auto; } main { order:-1; height:55vh; } aside { border-right:0; } }
 </style>
 </head>
 <body>
@@ -136,9 +149,9 @@
   <div id="results" aria-live="polite"></div>
   <div id="banner"></div>
   <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
-  <div id="tools"><span id="toolmsg"></span><button id="backbtn" title="Back to the starting points">&larr; Templates</button><button id="editbtn" title="See and change the node graph behind this">Open full editor</button><span id="saveform"><input id="savename" type="text" aria-label="Name for this page" placeholder="Name this page"><button id="saveok">Save</button></span><button id="savebtn" title="Keeps this page in this browser, so you can come back to it">Save</button><button id="png" title="Saves a picture of this view with its numbers and settings, ready to email">Save picture</button><button id="clientbtn" title="Copies a link to this page, with the numbers as they are now">Copy link to share</button><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
+  <div id="tools"><span id="toolmsg"></span><button id="backbtn" title="Back to the starting points">&larr; <span class="lg">Templates</span><span class="sm">All</span></button><button id="editbtn" title="See and change the node graph behind this"><span class="lg">Open full editor</span><span class="sm">Editor</span></button><span id="saveform"><input id="savename" type="text" aria-label="Name for this page" placeholder="Name this page"><button id="saveok">Save</button></span><button id="savebtn" title="Keeps this page in this browser, so you can come back to it">Save</button><button id="png" title="Saves a picture of this view with its numbers and settings, ready to email"><span class="lg">Save picture</span><span class="sm">Picture</span></button><button id="clientbtn" title="Copies a link to this page, with the numbers as they are now"><span class="lg">Copy link to share</span><span class="sm">Link</span></button><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
   <a id="credit" href="./" target="_blank" rel="noopener">Made with Knotwork</a>
-  <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
+  <div id="hud"><span class="lg">drag to rotate · wheel to zoom</span><span class="sm">drag to rotate · pinch to zoom</span></div><div id="count"></div>
 </main>
 <script type="module">
 import { load, collect, toSvg } from "./engine.js";
@@ -556,9 +569,17 @@ function draw() {
   for (const p of geometry.points) { const [x, y] = P(p.p); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.2832); ctx.fill(); }
 }
 let drag = null;
-canvas.onpointerdown = (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
-canvas.onpointerup = () => { drag = null; };
-canvas.onpointermove = (e) => { if (!drag) return; view.yaw += (e.clientX - drag[0]) * 0.01; view.pitch = Math.max(0, Math.min(Math.PI / 2, view.pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw(); };
+const touches = new Map();   // pointer id -> [x, y], so two fingers can pinch to zoom
+let pinch = 0;
+const gap = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+canvas.onpointerdown = (e) => { touches.set(e.pointerId, [e.clientX, e.clientY]); drag = [e.clientX, e.clientY]; if (touches.size === 2) pinch = gap(); try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer already ended */ } };
+canvas.onpointerup = canvas.onpointercancel = (e) => { touches.delete(e.pointerId); pinch = 0; drag = touches.size === 1 ? [...touches.values()][0] : null; };
+canvas.onpointermove = (e) => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size === 2) { const g = gap(); if (pinch > 0) { view.zoom = Math.max(0.2, Math.min(8, view.zoom * (g / pinch))); draw(); } pinch = g; return; }
+  if (!drag) return;
+  view.yaw += (e.clientX - drag[0]) * 0.01; view.pitch = Math.max(0, Math.min(Math.PI / 2, view.pitch + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; draw();
+};
 canvas.onwheel = (e) => { e.preventDefault(); view.zoom = Math.max(0.2, Math.min(8, view.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
 addEventListener("resize", draw);
 
