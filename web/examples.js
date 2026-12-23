@@ -524,16 +524,29 @@ EXAMPLES.flat_pack_box = {
   ],
 };
 
+// The box also reports how much cutting there is: every panel's outline, measured and added up.
+{
+  const sides = ["base", "front", "back", "side_a", "side_b", "lid"], g = EXAMPLES.flat_pack_box;
+  let prev = `${sides[0]}_edge.line`;
+  sides.slice(1).forEach((id, i) => {
+    g.nodes.push({ id: `join_${i + 1}`, component: "merge" });
+    g.wires.push({ from: prev, to: `join_${i + 1}.a` }, { from: `${id}_edge.line`, to: `join_${i + 1}.b` });
+    prev = `join_${i + 1}.values`;
+  });
+  g.nodes.push({ id: "piece_lengths", component: "line_length" }, { id: "cut_length", component: "sum" });
+  g.wires.push({ from: prev, to: "piece_lengths.line" }, { from: "piece_lengths.length", to: "cut_length.values" });
+}
+
 // Examples that are flat, so the page opens them looking straight down.
 export const FLAT = ["sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], coil: ["spiral", "dots"], grid_net: ["row_curves", "column_curves"] };
+export const SHOWN = { flat_pack_box: ["base_edge", "front_edge", "back_edge", "side_a_edge", "side_b_edge", "lid_edge"], bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], coil: ["spiral", "dots"], grid_net: ["row_curves", "column_curves"] };
 
 // Opening camera for examples that look better from the side.
 export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 }, donut: { yaw: -0.5, pitch: 0.8 }, coil: { yaw: -0.5, pitch: 0.9 } };
 // Numbers worth reading at a glance: shown over the picture, and kept in share and embed links.
-export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"] };
+export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"], lofted_tower: ["cladding"], flat_pack_box: ["cut_length"], bracket: ["size:volume"] };
 // What a client sees for an example: a title, plain names and ranges for the sliders, plain names for the results.
 export const PAGE = {
   lofted_tower: {
@@ -544,6 +557,7 @@ export const PAGE = {
       top_radius: { label: "Radius at the top (m)", min: 4, max: 30 },
       height: { label: "Total height (m)", min: 10, max: 100 },
     },
+    results: { cladding: "Cladding area (m²)" },
   },
   flat_pack_box: {
     title: "Flat-pack box for a laser cutter",
@@ -555,6 +569,7 @@ export const PAGE = {
       finger: { label: "Finger joint size (mm)", min: 4, max: 20 },
       kerf: { label: "Laser kerf (mm)", min: 0, max: 0.5 },
     },
+    results: { cut_length: "Total cut length (mm)" },
   },
   bracket: {
     title: "Mounting bracket: adjust it to fit",
@@ -566,6 +581,7 @@ export const PAGE = {
       post_radius: { label: "Post radius (mm)", min: 2, max: 20 },
       post_height: { label: "Post height (mm)", min: 5, max: 60 },
     },
+    results: { "size:volume": "Volume (mm³)" },
   },
   facade_panels: {
     title: "Facade rib check: how many different lengths?",

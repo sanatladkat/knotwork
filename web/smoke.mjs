@@ -266,14 +266,22 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
 for (const [name, pg] of Object.entries(PAGE)) {
   const ids = new Set(EXAMPLES[name].nodes.map((n) => n.id)), nums = new Set(EXAMPLES[name].nodes.filter((n) => n.component === "number").map((n) => n.id));
   check(`client page for ${name}: every named slider is a number node`, Object.keys(pg.sliders || {}).every((i) => nums.has(i)));
-  check(`client page for ${name}: every named result is a node`, Object.keys(pg.results || {}).every((i) => ids.has(i)));
+  check(`client page for ${name}: every named result is a node`, Object.keys(pg.results || {}).every((i) => ids.has(i.split(":")[0])));
 }
-for (const [name, list] of Object.entries(READ)) check(`result cards for ${name} are nodes`, list.every((i) => EXAMPLES[name].nodes.some((n) => n.id === i)));
+for (const [name, list] of Object.entries(READ)) check(`result cards for ${name} are nodes`, list.every((i) => EXAMPLES[name].nodes.some((n) => n.id === i.split(":")[0])));
 for (const t of TEMPLATES) {
   check(`start screen: ${t.id} is an example with a client page`, !!EXAMPLES[t.id] && !!PAGE[t.id]);
   check(`start screen: picture for ${t.id} exists`, existsSync(new URL("./" + t.img, import.meta.url)));
   const nums = new Set(EXAMPLES[t.id].nodes.filter((n) => n.component === "number").map((n) => n.id));
   check(`start screen: every number in ${t.id} has a plain name`, [...nums].every((i) => PAGE[t.id].sliders?.[i]?.label));
+}
+// every template opens with something to look at: the nodes it shows must make geometry
+import { SHOWN } from "./examples.js";
+for (const t of TEMPLATES) {
+  const r = k.tool("run_graph", { graph: EXAMPLES[t.id], show: "all" });
+  const shown = SHOWN[t.id], kept = shown ? Object.fromEntries(Object.entries(r.data.outputs).filter(([id]) => shown.includes(id))) : r.data.outputs;
+  const g = collect(kept);
+  check(`start screen: ${t.id} shows something`, !shown || g.lines.length + g.solids.length + g.points.length > 0);
 }
 console.log(failed ? `${failed} FAILED` : "all passed");
 process.exit(failed ? 1 : 0);

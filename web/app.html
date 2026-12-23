@@ -73,6 +73,7 @@
   #start .tpl small { color:var(--mute); font-size:13px; line-height:1.35; display:block; }
   #start .tag { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-weight:650; }
   #start .full { margin-top:26px; font-size:14px; color:var(--mute); } #start .full a { color:var(--accent); cursor:pointer; }
+  body.embed:not(.guided) #png { display:none; }
   #clientbtn, #editbtn, #backbtn { display:none; } body.guided #clientbtn, body.guided #editbtn, body.guided #backbtn { display:inline-block; }
   body.guided #credit { display:none; }
   #ptitle { display:none; font-size:17px; font-weight:650; margin:2px 0 4px; line-height:1.25; }
@@ -129,7 +130,7 @@
   <div id="results" aria-live="polite"></div>
   <div id="banner"></div>
   <div id="empty" style="display:flex"><div>Loading the engine (about 2 MB)…</div></div>
-  <div id="tools"><span id="toolmsg"></span><button id="backbtn" title="Back to the starting points">&larr; Templates</button><button id="editbtn" title="See and change the node graph behind this">Open full editor</button><button id="clientbtn" title="Copies a link to this page, with the numbers as they are now">Copy link to share</button><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
+  <div id="tools"><span id="toolmsg"></span><button id="backbtn" title="Back to the starting points">&larr; Templates</button><button id="editbtn" title="See and change the node graph behind this">Open full editor</button><button id="png" title="Saves a picture of this view with its numbers and settings, ready to email">Save picture</button><button id="clientbtn" title="Copies a link to this page, with the numbers as they are now">Copy link to share</button><button id="share" title="Copies a link that opens this exact graph">Share link</button><button id="embedcode" title="Copies an iframe snippet that puts this model, with its sliders, on another page">Embed code</button><button id="dl" title="The lines you can see, as a cut file in millimetres (flat, X-Y plane)">Download SVG</button></div>
   <a id="credit" href="./" target="_blank" rel="noopener">Made with Knotwork</a>
   <div id="hud">drag to rotate · wheel to zoom</div><div id="count"></div>
 </main>
@@ -335,19 +336,57 @@ function run() {
   draw();
 }
 
+// a result is a node id, or node:port when the node has several outputs
+const resultKeys = () => graph.nodes.flatMap((n) => [...results].filter((k) => k === n.id || k.startsWith(n.id + ":")));
 function drawResults(outputs) {
   lastOutputs = outputs;
-  const box = $("results"), ids = graph.nodes.map((n) => n.id).filter((id) => results.has(id));
+  const box = $("results"), keys = resultKeys();
   box.replaceChildren();
-  box.style.display = ids.length ? "flex" : "none";
-  for (const id of ids) {
-    const ports = outputs[id] || {}, first = Object.keys(ports)[0];
+  box.style.display = keys.length ? "flex" : "none";
+  for (const key of keys) {
+    const [id, want] = key.split(":");
+    const ports = outputs[id] || {}, first = want && ports[want] ? want : Object.keys(ports)[0];
     const items = first ? Object.values(ports[first]).flat() : [];
     const one = items.length === 1 && typeof items[0] === "number";
     const text = one ? String(Math.round(items[0] * 1000) / 1000) : `${items.length} item${items.length === 1 ? "" : "s"}`;
-    box.append(el("div", { className: "r" }, el("b", { textContent: text }), el("span", { textContent: page.results?.[id] || id.replaceAll("_", " ") })));
+    box.append(el("div", { className: "r" }, el("b", { textContent: text }), el("span", { textContent: page.results?.[key] || id.replaceAll("_", " ") })));
   }
 }
+
+// A picture of the current view with the title, the result numbers and the slider settings, as a PNG.
+$("png").onclick = () => {
+  draw();
+  const gl2 = $("glview"), cv = $("view"), W = cv.width, H = cv.height, k = W / cv.clientWidth || 1;
+  const keys = resultKeys(), sl = graph.nodes.filter((n) => n.component === "number").map((n) => sliderRange(n)).filter((r) => !r.hide);
+  const pad = 24 * k, head = (page.title ? 44 : 10) * k + (keys.length ? 70 * k : 0);
+  const mc = el("canvas").getContext("2d"); mc.font = `${12.5 * k}px system-ui, sans-serif`;
+  const rows = []; let cur = "";
+  for (const t of sl.map((r) => `${r.label}: ${r.v}`)) { const next = cur ? cur + "   ·   " + t : t; if (cur && mc.measureText(next).width > W - 2 * pad) { rows.push(cur); cur = t; } else cur = next; }
+  if (cur) rows.push(cur);
+  const foot = (30 + rows.length * 19) * k;
+  const out = el("canvas"); out.width = W; out.height = H + head + foot;
+  const c = out.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, out.width, out.height);
+  c.fillStyle = "#fafaf8"; c.fillRect(0, head, W, H);
+  c.drawImage(gl2, 0, head, W, H); c.drawImage(cv, 0, head, W, H);
+  c.textBaseline = "top"; c.fillStyle = "#1a1a1a"; c.font = `650 ${20 * k}px system-ui, sans-serif`;
+  if (page.title) c.fillText(page.title, pad, 14 * k);
+  let x = pad; const y0 = (page.title ? 44 : 10) * k;
+  for (const key of keys) {
+    const [id, want] = key.split(":"), ports = lastOutputs?.[id] || {}, first = want && ports[want] ? want : Object.keys(ports)[0];
+    const items = first ? Object.values(ports[first]).flat() : [];
+    const val = items.length === 1 && typeof items[0] === "number" ? String(Math.round(items[0] * 1000) / 1000) : `${items.length} items`;
+    const label = page.results?.[key] || id.replaceAll("_", " ");
+    c.font = `650 ${24 * k}px system-ui, sans-serif`; const w1 = c.measureText(val).width; c.font = `${12 * k}px system-ui, sans-serif`; const w2 = c.measureText(label).width, w = Math.max(w1, w2) + 24 * k;
+    c.strokeStyle = "#d9d9d4"; c.lineWidth = k; c.strokeRect(x, y0, w, 58 * k);
+    c.fillStyle = "#1a1a1a"; c.font = `650 ${24 * k}px system-ui, sans-serif`; c.fillText(val, x + 12 * k, y0 + 6 * k);
+    c.fillStyle = "#6b6b66"; c.font = `${12 * k}px system-ui, sans-serif`; c.fillText(label, x + 12 * k, y0 + 38 * k);
+    x += w + 10 * k;
+  }
+  c.fillStyle = "#6b6b66"; c.font = `${12.5 * k}px system-ui, sans-serif`;
+  rows.forEach((r, i) => c.fillText(r, pad, head + H + (10 + i * 19) * k));
+  c.textAlign = "right"; c.fillText("Made with Knotwork", W - pad, head + H + (rows.length * 19 + 12) * k);
+  out.toBlob((b) => { const a = el("a", { href: URL.createObjectURL(b), download: "knotwork-view.png" }); a.click(); URL.revokeObjectURL(a.href); }, "image/png");
+};
 
 $("dl").onclick = () => {
   const svg = toSvg(geometry.lines);
@@ -558,8 +597,8 @@ function renderPageForm() {
   }
   if (results.size) {
     f.append(el("div", { className: "row r" }, el("span", { className: "id", textContent: "Results (tick “result” on a node card to add one)" })));
-    for (const id of graph.nodes.map((n) => n.id).filter((id) => results.has(id))) {
-      const lab = el("input", { type: "text", placeholder: id.replaceAll("_", " "), value: page.results?.[id] || "", ariaLabel: `Name for result ${id}` });
+    for (const id of resultKeys()) {
+      const lab = el("input", { type: "text", placeholder: id.split(":")[0].replaceAll("_", " "), value: page.results?.[id] || "", ariaLabel: `Name for result ${id}` });
       lab.oninput = () => change(() => { page.results ??= {}; if (lab.value) page.results[id] = lab.value; else delete page.results[id]; });
       f.append(el("div", { className: "row r" }, lab));
     }
@@ -590,7 +629,8 @@ function renderNodes() {
     const sp = spec(n.component);
     const card = el("div", { className: "card" }); card.dataset.id = n.id;
     const eye = el("input", { type: "checkbox", checked: isShown(n.id) }); eye.onchange = () => { visibility[n.id] = eye.checked; run(); };
-    const res = el("input", { type: "checkbox", checked: results.has(n.id) }); res.onchange = () => { res.checked ? results.add(n.id) : results.delete(n.id); renderPageForm(); run(); };
+    const mine = () => [...results].filter((k) => k === n.id || k.startsWith(n.id + ":"));
+    const res = el("input", { type: "checkbox", checked: mine().length > 0 }); res.onchange = () => { if (res.checked) results.add(n.id); else for (const k of mine()) results.delete(k); renderPageForm(); run(); };
     const del = el("button", { textContent: "✕", title: "Remove this node" }); del.onclick = () => { results.delete(n.id); graph.nodes = graph.nodes.filter((m) => m !== n); graph.wires = graph.wires.filter((w) => w.from.split(".")[0] !== n.id && w.to.split(".")[0] !== n.id); delete visibility[n.id]; structureChanged(); };
     card.append(el("div", { className: "top" }, el("span", { className: "name", textContent: n.component }), el("span", { className: "id", textContent: n.id }), el("label", { className: "eye", title: "Draw this node's points and lines" }, eye, "show"), el("label", { className: "eye", title: "Show this node's number over the picture, also in shared links and embeds" }, res, "result"), del));
     if (sp) card.append(el("div", { className: "desc", title: sp.description, textContent: sp.description.split(/(?<=\.)\s/)[0] }));
