@@ -278,6 +278,43 @@ pub fn register(c: &mut Catalog) {
             Ok(vec![vec![Value::Number(finite(y.atan2(x))?)]])
         },
     );
+    add(
+        c,
+        spec(
+            "snap",
+            "Snap To Step",
+            "math",
+            "Rounds a number to the nearest multiple of a step, so 37 with a step of 10 becomes 40. Use it to fit sizes to a module or a stock length. The step must be above 0. Halves round away from zero.",
+            &[
+                "round to multiple",
+                "nearest module",
+                "quantize",
+                "quantise",
+                "stock size",
+                "grid snap",
+                "standard size",
+                "rationalise",
+            ],
+            vec![
+                PortSpec::new("value", Number, "The number to round")
+                    .with_default(Value::Number(0.0)),
+                PortSpec::new("step", Number, "The step to round to (above 0)")
+                    .with_default(Value::Number(1.0)),
+            ],
+            vec![PortSpec::new(
+                "result",
+                Number,
+                "The nearest multiple of the step",
+            )],
+        ),
+        |args| {
+            let (v, s) = (num(&args[0])?, num(&args[1])?);
+            if s.is_nan() || s <= 0.0 {
+                return Err(format!("the step must be above 0, got {s}").into());
+            }
+            Ok(vec![vec![Value::Number(finite((v / s).round() * s)?)]])
+        },
+    );
     unary(
         c,
         "sine",

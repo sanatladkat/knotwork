@@ -336,6 +336,54 @@ pub fn register(c: &mut Catalog) {
     add_branch(
         c,
         spec(
+            "tally",
+            "Tally",
+            "lists",
+            "Counts how many times each distinct number appears in a list. Numbers within 0.000001 of each other count as the same. Gives the distinct values from smallest to largest and, in the same order, how many times each occurs. Use it to see how many different sizes a design needs and how many of each.",
+            &[
+                "count each",
+                "how many of each",
+                "histogram",
+                "frequency",
+                "group and count",
+                "distinct sizes",
+                "unique counts",
+                "bill of quantities",
+            ],
+            vec![numbers_in()],
+            vec![
+                PortSpec::new("values", Number, "The distinct numbers, smallest first"),
+                PortSpec::new(
+                    "counts",
+                    Number,
+                    "How many times each one appears, in the same order",
+                ),
+            ],
+        ),
+        |args| {
+            let mut n = numbers(args[0])?;
+            n.sort_by(|a, b| a.total_cmp(b));
+            let mut values: Vec<f64> = Vec::new();
+            let mut counts: Vec<f64> = Vec::new();
+            for x in n {
+                match values.last() {
+                    Some(&last) if (x - last).abs() <= 1e-6 => *counts.last_mut().unwrap() += 1.0,
+                    _ => {
+                        values.push(x);
+                        counts.push(1.0);
+                    }
+                }
+            }
+            Ok(vec![
+                values.into_iter().map(Value::Number).collect(),
+                counts.into_iter().map(Value::Number).collect(),
+            ])
+        },
+    );
+
+    add_branch(
+        c,
+        spec(
             "median",
             "Median",
             "lists",

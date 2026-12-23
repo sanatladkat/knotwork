@@ -175,3 +175,55 @@ fn sub_list_takes_a_run_and_refuses_one_past_the_end() {
     assert!(e.contains("5 items") && e.contains("past the end"), "{e}");
     assert!(v(-1.0, 1.0).unwrap_err().contains("0 or more"));
 }
+
+fn run_all(component: &str, inputs: Json) -> Result<Vec<Vec<f64>>, String> {
+    let g = GraphFile::from_json_str(
+        &json!({"nodes": [{"id": "n","component": component,"inputs": inputs}], "wires": []})
+            .to_string(),
+    )
+    .unwrap();
+    let ev = evaluate(&g, &standard_catalog()).map_err(|e| e.to_string())?;
+    Ok(ev.outputs["n"]
+        .iter()
+        .map(|t| {
+            t.branches()
+                .values()
+                .flatten()
+                .map(|v| v.to_json().as_f64().unwrap())
+                .collect()
+        })
+        .collect())
+}
+
+#[test]
+fn snap_rounds_to_the_nearest_multiple() {
+    close(num("snap", json!({"value": 37, "step": 10})), 40.0);
+    close(num("snap", json!({"value": 34.9, "step": 10})), 30.0);
+    close(num("snap", json!({"value": -37, "step": 10})), -40.0);
+    close(num("snap", json!({"value": 5, "step": 10})), 10.0);
+    close(num("snap", json!({"value": 0.74, "step": 0.25})), 0.75);
+    assert!(
+        run("snap", json!({"value": 5, "step": 0}))
+            .unwrap_err()
+            .contains("above 0")
+    );
+    assert!(
+        run("snap", json!({"value": 5, "step": -2}))
+            .unwrap_err()
+            .contains("above 0")
+    );
+}
+
+#[test]
+fn tally_counts_each_distinct_value() {
+    let t = run_all("tally", json!({"values": [3, 1, 3, 2, 3, 1]})).unwrap();
+    assert_eq!(t[0], vec![1.0, 2.0, 3.0]);
+    assert_eq!(t[1], vec![2.0, 1.0, 3.0]);
+    // values within the tolerance are one value
+    let t = run_all("tally", json!({"values": [5.0, 5.0000004, 6]})).unwrap();
+    assert_eq!(t[0].len(), 2);
+    assert_eq!(t[1], vec![2.0, 1.0]);
+    // an empty list gives two empty lists, not an error
+    let t = run_all("tally", json!({"values": []})).unwrap();
+    assert!(t[0].is_empty() && t[1].is_empty());
+}

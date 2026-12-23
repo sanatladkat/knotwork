@@ -87,6 +87,21 @@ const near = ribs(0), far = ribs(13);
 check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] > far[0]);
 
 
+// the rationalised facade: heights land on the module, and a coarser module needs fewer different lengths
+{
+  const heights = (tenths) => {
+    const g = structuredClone(EXAMPLES.facade_panels);
+    g.nodes.find((n) => n.id === "module_tenths").inputs.value = tenths;
+    const r = k.tool("run_graph", { graph: g, show: "all" });
+    return r.ok ? collect(r.data.outputs).lines.map((l) => l.b[2] - l.a[2]) : null;
+  };
+  const distinct = (h) => new Set(h.map((x) => Math.round(x * 1e4))).size;
+  const fine = heights(2), coarse = heights(10);
+  check("rationalised facade: 98 ribs", fine && fine.length === 98 && coarse.length === 98);
+  check("rationalised facade: every rib height is a multiple of the module", coarse.every((h) => Math.abs(h / 1 - Math.round(h / 1)) < 1e-6) && fine.every((h) => Math.abs(h / 0.2 - Math.round(h / 0.2)) < 1e-6));
+  check("rationalised facade: a coarser module needs fewer different lengths", distinct(coarse) < distinct(fine));
+}
+
 // trees: partition makes branches, and a later component runs once per branch
 {
   const g = { nodes: [{ id: "p", component: "partition", inputs: { values: [1, 2, 3, 4, 5], size: 2 } }, { id: "s", component: "sum" }], wires: [{ from: "p.values", to: "s.values" }] };
@@ -240,7 +255,7 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
 {
   const { buildPrompt, extractGraph } = await import("./describe.js");
   const p = buildPrompt(k, "a ring of 12 points");
-  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z0-9_]+\(.*\) -> /.test(l)).length === 107);
+  check("prompt lists every component with its ports", p.includes("circle_points(radius:number=1") && p.split("\n").filter((l) => /^[a-z0-9_]+\(.*\) -> /.test(l)).length === 109);
   check("prompt stays small enough to paste (under 24k characters)", p.length < 24000);
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");
