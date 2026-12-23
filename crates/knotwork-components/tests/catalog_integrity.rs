@@ -57,7 +57,7 @@ fn every_component_is_documented() {
     // Raise this deliberately whenever a component is added or removed.
     assert_eq!(
         cat.len(),
-        110,
+        111,
         "the catalog changed size; update this on purpose"
     );
     for s in cat.specs() {

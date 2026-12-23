@@ -591,18 +591,118 @@ EXAMPLES.circle_packing = {
   ],
 };
 
+// Rectangular parts of mixed sizes laid onto stock sheets: how many sheets are needed, and how much of them is used.
+// The part sizes come from a fixed pseudo-random sequence, so the same sliders always give the same layout.
+EXAMPLES.sheet_nesting = {
+  nodes: [
+    { id: "parts", component: "number", inputs: { value: 30 } },
+    { id: "smallest", component: "number", inputs: { value: 40 } },
+    { id: "largest", component: "number", inputs: { value: 250 } },
+    { id: "sheet_w", component: "number", inputs: { value: 1200 } },
+    { id: "sheet_h", component: "number", inputs: { value: 600 } },
+    { id: "gap", component: "number", inputs: { value: 3 } },
+    { id: "last_step", component: "subtract", inputs: { b: 1 } },
+    { id: "numbering", component: "range", inputs: { from: 1 } },
+    { id: "scatter_w", component: "multiply", inputs: { b: 0.618034 } },
+    { id: "unit_w", component: "modulo", inputs: { b: 1 } },
+    { id: "scatter_h", component: "multiply", inputs: { b: 0.754878 } },
+    { id: "unit_h", component: "modulo", inputs: { b: 1 } },
+    { id: "spread", component: "subtract" },
+    { id: "w_scaled", component: "multiply" },
+    { id: "widths", component: "add" },
+    { id: "h_scaled", component: "multiply" },
+    { id: "heights", component: "add" },
+    { id: "nest", component: "nest_rectangles", inputs: { rotate: true } },
+    { id: "pitch", component: "multiply", inputs: { b: 1.1 } },
+    { id: "shift", component: "multiply" },
+    { id: "left", component: "add" },
+    { id: "right", component: "add" },
+    { id: "top", component: "add" },
+    { id: "part_a", component: "construct_point" },
+    { id: "part_b", component: "construct_point" },
+    { id: "part_c", component: "construct_point" },
+    { id: "part_d", component: "construct_point" },
+    { id: "part_edge_1", component: "line" },
+    { id: "part_edge_2", component: "line" },
+    { id: "part_edge_3", component: "line" },
+    { id: "part_edge_4", component: "line" },
+    { id: "sheets_minus", component: "subtract", inputs: { b: 1 } },
+    { id: "outline_steps", component: "maximum", inputs: { b: 1 } },
+    { id: "sheet_no", component: "range", inputs: { from: 0 } },
+    { id: "sheet_left", component: "multiply" },
+    { id: "sheet_right", component: "add" },
+    { id: "sheet_a", component: "construct_point" },
+    { id: "sheet_b", component: "construct_point" },
+    { id: "sheet_c", component: "construct_point" },
+    { id: "sheet_d", component: "construct_point" },
+    { id: "sheet_edge_1", component: "line" },
+    { id: "sheet_edge_2", component: "line" },
+    { id: "sheet_edge_3", component: "line" },
+    { id: "sheet_edge_4", component: "line" },
+  ],
+  wires: [
+    { from: "parts.value", to: "last_step.a" }, { from: "parts.value", to: "numbering.to" },
+    { from: "last_step.result", to: "numbering.steps" }, { from: "numbering.values", to: "scatter_w.a" },
+    { from: "scatter_w.result", to: "unit_w.a" }, { from: "numbering.values", to: "scatter_h.a" },
+    { from: "scatter_h.result", to: "unit_h.a" }, { from: "largest.value", to: "spread.a" },
+    { from: "smallest.value", to: "spread.b" }, { from: "unit_w.result", to: "w_scaled.a" },
+    { from: "spread.result", to: "w_scaled.b" }, { from: "w_scaled.result", to: "widths.a" },
+    { from: "smallest.value", to: "widths.b" }, { from: "unit_h.result", to: "h_scaled.a" },
+    { from: "spread.result", to: "h_scaled.b" }, { from: "h_scaled.result", to: "heights.a" },
+    { from: "smallest.value", to: "heights.b" }, { from: "widths.result", to: "nest.widths" },
+    { from: "heights.result", to: "nest.heights" }, { from: "sheet_w.value", to: "nest.sheet_width" },
+    { from: "sheet_h.value", to: "nest.sheet_height" }, { from: "gap.value", to: "nest.gap" },
+    { from: "sheet_w.value", to: "pitch.a" }, { from: "nest.sheet", to: "shift.a" },
+    { from: "pitch.result", to: "shift.b" }, { from: "nest.x", to: "left.a" },
+    { from: "shift.result", to: "left.b" }, { from: "left.result", to: "right.a" },
+    { from: "nest.width", to: "right.b" }, { from: "nest.y", to: "top.a" },
+    { from: "nest.height", to: "top.b" }, { from: "left.result", to: "part_a.x" },
+    { from: "nest.y", to: "part_a.y" }, { from: "right.result", to: "part_b.x" },
+    { from: "nest.y", to: "part_b.y" }, { from: "right.result", to: "part_c.x" },
+    { from: "top.result", to: "part_c.y" }, { from: "left.result", to: "part_d.x" },
+    { from: "top.result", to: "part_d.y" }, { from: "part_a.point", to: "part_edge_1.start" },
+    { from: "part_b.point", to: "part_edge_1.end" }, { from: "part_b.point", to: "part_edge_2.start" },
+    { from: "part_c.point", to: "part_edge_2.end" }, { from: "part_c.point", to: "part_edge_3.start" },
+    { from: "part_d.point", to: "part_edge_3.end" }, { from: "part_d.point", to: "part_edge_4.start" },
+    { from: "part_a.point", to: "part_edge_4.end" }, { from: "nest.sheets", to: "sheets_minus.a" },
+    { from: "sheets_minus.result", to: "outline_steps.a" }, { from: "sheets_minus.result", to: "sheet_no.to" },
+    { from: "outline_steps.result", to: "sheet_no.steps" }, { from: "sheet_no.values", to: "sheet_left.a" },
+    { from: "pitch.result", to: "sheet_left.b" }, { from: "sheet_left.result", to: "sheet_right.a" },
+    { from: "sheet_w.value", to: "sheet_right.b" }, { from: "sheet_left.result", to: "sheet_a.x" },
+    { from: "sheet_right.result", to: "sheet_b.x" }, { from: "sheet_right.result", to: "sheet_c.x" },
+    { from: "sheet_h.value", to: "sheet_c.y" }, { from: "sheet_left.result", to: "sheet_d.x" },
+    { from: "sheet_h.value", to: "sheet_d.y" }, { from: "sheet_a.point", to: "sheet_edge_1.start" },
+    { from: "sheet_b.point", to: "sheet_edge_1.end" }, { from: "sheet_b.point", to: "sheet_edge_2.start" },
+    { from: "sheet_c.point", to: "sheet_edge_2.end" }, { from: "sheet_c.point", to: "sheet_edge_3.start" },
+    { from: "sheet_d.point", to: "sheet_edge_3.end" }, { from: "sheet_d.point", to: "sheet_edge_4.start" },
+    { from: "sheet_a.point", to: "sheet_edge_4.end" },
+  ],
+};
+
 // Examples that are flat, so the page opens them looking straight down.
-export const FLAT = ["circle_packing", "sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
+export const FLAT = ["sheet_nesting", "circle_packing", "sign_plate", "flat_pack_box", "curved_ribs", "grid_net"];
 
 // Nodes to draw when the example opens, where the default (draw only the final nodes) would hide them.
-export const SHOWN = { circle_packing: ["circles", "side_1", "side_2", "side_3", "side_4"], flat_pack_box: ["base_edge", "front_edge", "back_edge", "side_a_edge", "side_b_edge", "lid_edge"], bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], coil: ["spiral", "dots"], grid_net: ["row_curves", "column_curves"] };
+export const SHOWN = { sheet_nesting: ["part_edge_1", "part_edge_2", "part_edge_3", "part_edge_4", "sheet_edge_1", "sheet_edge_2", "sheet_edge_3", "sheet_edge_4"], circle_packing: ["circles", "side_1", "side_2", "side_3", "side_4"], flat_pack_box: ["base_edge", "front_edge", "back_edge", "side_a_edge", "side_b_edge", "lid_edge"], bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib"], lofted_tower: ["skin", "base", "waist", "top"], turned_vase: ["vase"], washer: ["washer"], donut: ["ring"], coil: ["spiral", "dots"], grid_net: ["row_curves", "column_curves"] };
 
 // Opening camera for examples that look better from the side.
 export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 }, donut: { yaw: -0.5, pitch: 0.8 }, coil: { yaw: -0.5, pitch: 0.9 } };
 // Numbers worth reading at a glance: shown over the picture, and kept in share and embed links.
-export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"], lofted_tower: ["cladding"], circle_packing: ["pack:placed", "pack:left_out", "pack:filled"], flat_pack_box: ["cut_length"], bracket: ["size:volume"] };
+export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"], lofted_tower: ["cladding"], sheet_nesting: ["nest:sheets", "nest:used"], circle_packing: ["pack:placed", "pack:left_out", "pack:filled"], flat_pack_box: ["cut_length"], bracket: ["size:volume"] };
 // What a client sees for an example: a title, plain names and ranges for the sliders, plain names for the results.
 export const PAGE = {
+  sheet_nesting: {
+    title: "Sheets needed: how many boards for this cut list?",
+    sliders: {
+      parts: { label: "Number of parts", min: 5, max: 150 },
+      smallest: { label: "Smallest side (mm)", min: 20, max: 300 },
+      largest: { label: "Largest side (mm)", min: 50, max: 300 },
+      sheet_w: { label: "Sheet width (mm)", min: 300, max: 2500 },
+      sheet_h: { label: "Sheet height (mm)", min: 300, max: 1500 },
+      gap: { label: "Gap between parts (mm)", min: 0, max: 10 },
+    },
+    results: { "nest:sheets": "Sheets needed", "nest:used": "Share of the sheets used" },
+  },
   circle_packing: {
     title: "Circle packing: how many fit?",
     sliders: {
@@ -664,6 +764,7 @@ export const PAGE = {
 };
 // The start screen: what a newcomer can pick. Each opens as a client page, with a way into the full editor.
 export const TEMPLATES = [
+  { id: "sheet_nesting", tag: "Check", title: "Sheets needed", blurb: "Lay parts on stock sheets. See how many sheets a cut list needs and how much is wasted.", img: "media/t_nest.jpg" },
   { id: "circle_packing", tag: "Fit", title: "Circle packing", blurb: "Fit circles of mixed sizes into a rectangle. See how many fit and how much area they cover.", img: "media/t_pack.jpg" },
   { id: "facade_panels", tag: "Check", title: "Facade rib check", blurb: "Snap rib lengths to a cutting module and see how many different lengths you would cut.", img: "media/t_facade.jpg" },
   { id: "lofted_tower", tag: "Make", title: "Tower", blurb: "A lofted tower through three circles. Change the radii and the height.", img: "media/t_tower.jpg" },
