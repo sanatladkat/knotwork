@@ -534,3 +534,19 @@ export const SHOWN = { bracket: ["bracket"], curved_ribs: ["edge", "inner", "rib
 export const VIEWS = { lofted_tower: { yaw: -0.6, pitch: 0.45 }, turned_vase: { yaw: -0.6, pitch: 0.45 }, washer: { yaw: -0.5, pitch: 0.7 }, donut: { yaw: -0.5, pitch: 0.8 }, coil: { yaw: -0.5, pitch: 0.9 } };
 // Numbers worth reading at a glance: shown over the picture, and kept in share and embed links.
 export const READ = { facade_panels: ["distinct_sizes", "ribs_total", "avg_error"] };
+// What a client sees for an example: a title, plain names and ranges for the sliders, plain names for the results.
+export const PAGE = {
+  facade_panels: {
+    title: "Facade rib check: how many different lengths?",
+    sliders: {
+      columns: { label: "Panels across", min: 4, max: 30 },
+      rows: { label: "Panels up", min: 2, max: 14 },
+      attractor_x: { label: "Peak position, across", min: 0, max: 14 },
+      attractor_y: { label: "Peak position, up", min: 0, max: 7 },
+      tallest: { label: "Tallest rib (m)", min: 1, max: 8 },
+      module_tenths: { label: "Cutting module (tenths of a metre)", min: 1, max: 20 },
+    },
+    results: { distinct_sizes: "Different rib lengths to cut", ribs_total: "Ribs in total", avg_error: "Average rounding error (m)" },
+  },
+};
+

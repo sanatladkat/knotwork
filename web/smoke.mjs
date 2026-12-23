@@ -1,7 +1,7 @@
 // Run with: node web/smoke.mjs   (after building the wasm file into web/)
 import { readFileSync } from "node:fs";
 import { load, collect, toSvg } from "./engine.js";
-import { EXAMPLES } from "./examples.js";
+import { EXAMPLES, PAGE, READ } from "./examples.js";
 
 const k = await load(readFileSync(new URL("./knotwork.wasm", import.meta.url)));
 let failed = 0;
@@ -260,5 +260,13 @@ check("moving the attractor moves the tall ribs", near[0] > near[13] && far[13] 
   const g = extractGraph('Here you go:\n```json\n{"nodes":[{"id":"a","component":"number","inputs":{"value":"}"}}],"wires":[]}\n```\nEnjoy');
   check("a graph is found inside prose and a code fence", g.nodes[0].id === "a");
 }
+
+// client pages and result cards only name things that exist
+for (const [name, pg] of Object.entries(PAGE)) {
+  const ids = new Set(EXAMPLES[name].nodes.map((n) => n.id)), nums = new Set(EXAMPLES[name].nodes.filter((n) => n.component === "number").map((n) => n.id));
+  check(`client page for ${name}: every named slider is a number node`, Object.keys(pg.sliders || {}).every((i) => nums.has(i)));
+  check(`client page for ${name}: every named result is a node`, Object.keys(pg.results || {}).every((i) => ids.has(i)));
+}
+for (const [name, list] of Object.entries(READ)) check(`result cards for ${name} are nodes`, list.every((i) => EXAMPLES[name].nodes.some((n) => n.id === i)));
 console.log(failed ? `${failed} FAILED` : "all passed");
 process.exit(failed ? 1 : 0);

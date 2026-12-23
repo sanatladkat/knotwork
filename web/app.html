@@ -53,12 +53,20 @@
   .steps { margin:6px 0 0; padding-left:18px; color:var(--mute); font-size:12.5px; }
   /* embed mode: only the sliders and the picture, for an iframe on someone else's page */
   body.embed aside { padding:12px; gap:10px; }
+  body.embed .pin { position:static; max-height:none; margin:0; padding:0; border:0; overflow:visible; }
   body.embed aside > div:not(.pin), body.embed aside > details, body.embed .pin h2, body.embed #example, body.embed #share, body.embed #embedcode, body.embed #dl { display:none; }
   body.embed { grid-template-columns: 300px 1fr; }
   #credit { display:none; position:absolute; left:14px; top:12px; font-size:12px; color:var(--mute); text-decoration:none; background:rgba(255,255,255,.85); padding:3px 8px; border-radius:999px; border:1px solid var(--line); }
   body.embed #credit { display:block; }
   body.embed #count { display:none; }
-  body.embed .slider { grid-template-columns: 96px minmax(0,1fr) 44px; }
+  body.embed .slider { grid-template-columns: 1fr auto; grid-template-areas: "l o" "i i"; row-gap:2px; margin:8px 0; }
+  body.embed .slider span { grid-area:l; } body.embed .slider output { grid-area:o; } body.embed .slider input { grid-area:i; width:100%; }
+  #ptitle { display:none; font-size:17px; font-weight:650; margin:2px 0 4px; line-height:1.25; }
+  body.embed aside > #ptitle.has { display:block; }
+  #pagepanel .row { display:grid; grid-template-columns: minmax(0,1fr) 52px 52px 22px; gap:6px; align-items:center; margin:4px 0; font-size:12.5px; }
+  #pagepanel .row.r { grid-template-columns: minmax(0,1fr); }
+  #pagepanel input[type=text], #pagepanel input[type=number] { width:100%; min-width:0; box-sizing:border-box; }
+  #pagepanel .id { color:var(--mute); font-size:11px; }
   .slider input { min-width:0; }
   @media (max-width: 800px) { body.embed { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } body { grid-template-columns: 1fr; grid-template-rows: 55vh auto; height:auto; } main { order:-1; height:55vh; } aside { border-right:0; } }
 </style>
@@ -71,7 +79,13 @@
     <p class="note">A node-graph engine running in your browser as WebAssembly.</p>
     <ol class="steps"><li>Pick an example, then drag its sliders.</li><li>Search for a component and add it.</li><li>Connect it using the dropdowns on its card.</li></ol>
   </div>
+  <div id="ptitle"></div>
   <div class="pin"><h2>Example</h2><select id="example"></select><h2 style="margin-top:10px">Sliders</h2><div id="sliders"></div></div>
+  <details id="pagepanel"><summary>Client page: title, names and ranges</summary>
+    <p class="note">What your client sees. Rename the sliders, set their ranges, hide the ones they should not touch, then copy the client link.</p>
+    <div id="pageform"></div>
+    <p class="note"><button id="clientlink">Copy client link</button> <span id="clientmsg"></span></p>
+  </details>
   <div><h2>Add a component</h2>
     <input id="q" type="search" aria-label="Search for a component" placeholder="what do you want to do? e.g. divide evenly">
     <ul id="hits"></ul>
@@ -101,7 +115,7 @@
 </main>
 <script type="module">
 import { load, collect, toSvg } from "./engine.js";
-import { EXAMPLES, FLAT, READ, SHOWN, VIEWS } from "./examples.js";
+import { EXAMPLES, FLAT, PAGE, READ, SHOWN, VIEWS } from "./examples.js";
 import { buildPrompt, extractGraph, fixRequest } from "./describe.js";
 
 const $ = (id) => document.getElementById(id);
@@ -229,6 +243,7 @@ function trisOf(m0) {
 const allMeshes = () => [...geometry.solids.map((s) => meshOf(s.recipe)), ...geometry.surfaces.map((s) => meshOf(s.data, "surface"))];
 let graph = null;
 let visibility = {};          // node id -> true/false; absent means "show only if nothing uses its output"
+let page = {};                // the client page: title, slider names and ranges, result names
 let results = new Set();      // node ids whose value is shown over the picture, in the editor and in shared links
 const readouts = {};          // node id -> readout element
 const specs = {};
@@ -301,6 +316,7 @@ function run() {
 }
 
 function drawResults(outputs) {
+  lastOutputs = outputs;
   const box = $("results"), ids = graph.nodes.map((n) => n.id).filter((id) => results.has(id));
   box.replaceChildren();
   box.style.display = ids.length ? "flex" : "none";
@@ -309,7 +325,7 @@ function drawResults(outputs) {
     const items = first ? Object.values(ports[first]).flat() : [];
     const one = items.length === 1 && typeof items[0] === "number";
     const text = one ? String(Math.round(items[0] * 1000) / 1000) : `${items.length} item${items.length === 1 ? "" : "s"}`;
-    box.append(el("div", { className: "r" }, el("b", { textContent: text }), el("span", { textContent: id.replaceAll("_", " ") })));
+    box.append(el("div", { className: "r" }, el("b", { textContent: text }), el("span", { textContent: page.results?.[id] || id.replaceAll("_", " ") })));
   }
 }
 
@@ -364,7 +380,9 @@ async function linkFor(extra = "") {
   const flat = Math.abs(view.pitch - Math.PI / 2) < 0.01 ? "&top=1" : "";
   const show = `&show=${shownIds().map(encodeURIComponent).join(",")}`;
   const read = results.size ? `&read=${[...results].map(encodeURIComponent).join(",")}` : "";
-  return `${location.origin}${location.pathname}#g=${await encodeGraph(graph)}${flat}${show}${read}${extra}`;
+  const hasPage = page.title || Object.keys(page.sliders || {}).length || Object.keys(page.results || {}).length;
+  const pg = hasPage ? `&p=${await encodeGraph(page)}` : "";
+  return `${location.origin}${location.pathname}#g=${await encodeGraph(graph)}${flat}${show}${read}${pg}${extra}`;
 }
 $("share").onclick = async () => {
   const url = await linkFor();
@@ -375,6 +393,10 @@ $("embedcode").onclick = async () => {
   const url = await linkFor("&embed=1");
   const code = `<iframe src="${url}" width="100%" height="560" style="border:0;border-radius:12px" loading="lazy" title="Parametric model made with Knotwork"></iframe>`;
   try { await navigator.clipboard.writeText(code); toolSay(`Embed code copied (${code.length} characters).`); } catch { toolSay("Could not copy. Allow clipboard access and try again."); }
+};
+$("clientlink").onclick = async () => {
+  const url = await linkFor("&embed=1");
+  try { await navigator.clipboard.writeText(url); $("clientmsg").textContent = `Copied (${url.length} characters).`; } catch { $("clientmsg").textContent = "Could not copy. Allow clipboard access and try again."; }
 };
 let sharedFailed = false;
 async function openShared() {
@@ -391,6 +413,7 @@ async function openShared() {
     if (q.has("top")) Object.assign(view, { yaw: 0, pitch: Math.PI / 2 });
     if (q.get("embed") === "1") document.body.classList.add("embed");
     setGraph(g);
+    if (q.has("p")) { try { page = await decodeGraph(q.get("p")); } catch { page = {}; } buildSliders(); renderPageForm(); }
     if (q.has("read")) { results = new Set(q.get("read").split(",").filter(Boolean)); run(); }
     if (q.has("show")) { const on = new Set(q.get("show").split(",").filter(Boolean)); for (const n of g.nodes) visibility[n.id] = on.has(n.id); renderNodes(); run(); }
     return true;
@@ -475,18 +498,54 @@ addEventListener("resize", draw);
 
 // ---------- the page's controls ----------
 const syncJson = () => { $("graph").value = JSON.stringify(graph, null, 2); };
-function structureChanged() { syncJson(); renderNodes(); buildSliders(); run(); }
+function structureChanged() { syncJson(); renderNodes(); buildSliders(); renderPageForm(); run(); }
 
+const isClient = () => document.body.classList.contains("embed");
+function sliderRange(n) {
+  const v = Number(n.inputs?.value ?? 0), whole = Number.isInteger(v), max = Math.max(10, Math.abs(v) * 3);
+  const o = page.sliders?.[n.id] || {};
+  return { v, step: whole ? 1 : 0.1, min: o.min ?? (v < 0 ? -max : 0), max: o.max ?? max, label: o.label || n.id, hide: !!o.hide };
+}
 function buildSliders() {
   const box = $("sliders"); box.innerHTML = "";
+  $("ptitle").textContent = page.title || ""; $("ptitle").classList.toggle("has", !!page.title);
   for (const n of graph.nodes.filter((n) => n.component === "number")) {
-    const v = Number(n.inputs?.value ?? 0), whole = Number.isInteger(v), max = Math.max(10, Math.abs(v) * 3), min = v < 0 ? -max : 0;
-    const input = el("input", { type: "range", min, max, step: whole ? 1 : 0.1, value: v, ariaLabel: n.id }), out = el("output", { textContent: v });
+    const r = sliderRange(n);
+    if (r.hide && isClient()) continue;
+    const input = el("input", { type: "range", min: r.min, max: Math.max(r.max, r.min + r.step), step: r.step, value: r.v, ariaLabel: r.label }), out = el("output", { textContent: r.v });
     input.oninput = () => { n.inputs = { ...(n.inputs || {}), value: Number(input.value) }; out.textContent = input.value; syncJson(); const f = document.querySelector(`.card[data-id="${CSS.escape(n.id)}"] input[data-port="value"]`); if (f) f.value = input.value; schedule(); };
-    box.append(el("div", { className: "slider" }, el("span", { textContent: n.id }), input, out));
+    box.append(el("div", { className: "slider" }, el("span", { textContent: r.label, title: n.id }), input, out));
   }
   if (!box.children.length) box.append(el("p", { className: "note", textContent: "This graph has no number nodes. Add a “number” component to get a slider." }));
 }
+// the editor for the client page: one row per slider, one per result
+function renderPageForm() {
+  const f = $("pageform"); f.innerHTML = "";
+  const change = (fn) => { fn(); buildSliders(); drawResultsAgain(); };
+  const title = el("input", { type: "text", placeholder: "Page title, e.g. Facade rib check", value: page.title || "", ariaLabel: "Page title" });
+  title.oninput = () => change(() => { page.title = title.value; });
+  f.append(title);
+  f.append(el("div", { className: "row" }, el("span", { className: "id", textContent: "Sliders" }), el("span", { className: "id", textContent: "min" }), el("span", { className: "id", textContent: "max" }), el("span", { className: "id", textContent: "show", title: "Untick to hide it from your client" })));
+  const set = (id, k, v) => { page.sliders ??= {}; page.sliders[id] ??= {}; if (v === "" || v === undefined) delete page.sliders[id][k]; else page.sliders[id][k] = v; };
+  for (const n of graph.nodes.filter((n) => n.component === "number")) {
+    const r = sliderRange(n), o = page.sliders?.[n.id] || {};
+    const lab = el("input", { type: "text", placeholder: n.id, value: o.label || "", ariaLabel: `Name for ${n.id}` }); lab.oninput = () => change(() => set(n.id, "label", lab.value));
+    const mn = el("input", { type: "number", step: "any", placeholder: String(r.min), value: o.min ?? "", ariaLabel: `${n.id} minimum` }); mn.oninput = () => change(() => set(n.id, "min", mn.value === "" ? "" : Number(mn.value)));
+    const mx = el("input", { type: "number", step: "any", placeholder: String(r.max), value: o.max ?? "", ariaLabel: `${n.id} maximum` }); mx.oninput = () => change(() => set(n.id, "max", mx.value === "" ? "" : Number(mx.value)));
+    const vis = el("input", { type: "checkbox", checked: !o.hide, ariaLabel: `Client can change ${n.id}` }); vis.onchange = () => change(() => set(n.id, "hide", vis.checked ? "" : true));
+    f.append(el("div", { className: "row" }, lab, mn, mx, vis));
+  }
+  if (results.size) {
+    f.append(el("div", { className: "row r" }, el("span", { className: "id", textContent: "Results (tick “result” on a node card to add one)" })));
+    for (const id of graph.nodes.map((n) => n.id).filter((id) => results.has(id))) {
+      const lab = el("input", { type: "text", placeholder: id.replaceAll("_", " "), value: page.results?.[id] || "", ariaLabel: `Name for result ${id}` });
+      lab.oninput = () => change(() => { page.results ??= {}; if (lab.value) page.results[id] = lab.value; else delete page.results[id]; });
+      f.append(el("div", { className: "row r" }, lab));
+    }
+  }
+}
+let lastOutputs = null;
+const drawResultsAgain = () => { if (lastOutputs) drawResults(lastOutputs); };
 
 function literalControl(n, p) {
   const cur = n.inputs?.[p.name];
@@ -510,7 +569,7 @@ function renderNodes() {
     const sp = spec(n.component);
     const card = el("div", { className: "card" }); card.dataset.id = n.id;
     const eye = el("input", { type: "checkbox", checked: isShown(n.id) }); eye.onchange = () => { visibility[n.id] = eye.checked; run(); };
-    const res = el("input", { type: "checkbox", checked: results.has(n.id) }); res.onchange = () => { res.checked ? results.add(n.id) : results.delete(n.id); run(); };
+    const res = el("input", { type: "checkbox", checked: results.has(n.id) }); res.onchange = () => { res.checked ? results.add(n.id) : results.delete(n.id); renderPageForm(); run(); };
     const del = el("button", { textContent: "✕", title: "Remove this node" }); del.onclick = () => { results.delete(n.id); graph.nodes = graph.nodes.filter((m) => m !== n); graph.wires = graph.wires.filter((w) => w.from.split(".")[0] !== n.id && w.to.split(".")[0] !== n.id); delete visibility[n.id]; structureChanged(); };
     card.append(el("div", { className: "top" }, el("span", { className: "name", textContent: n.component }), el("span", { className: "id", textContent: n.id }), el("label", { className: "eye", title: "Draw this node's points and lines" }, eye, "show"), el("label", { className: "eye", title: "Show this node's number over the picture, also in shared links and embeds" }, res, "result"), del));
     if (sp) card.append(el("div", { className: "desc", title: sp.description, textContent: sp.description.split(/(?<=\.)\s/)[0] }));
@@ -552,14 +611,14 @@ function addNode(componentId) {
   card?.scrollIntoView({ block: "nearest", behavior: "smooth" }); card?.classList.add("flash"); setTimeout(() => card?.classList.remove("flash"), 1500);
 }
 
-function setGraph(g) { graph = g; visibility = {}; results = new Set(); $("banner").style.display = "none"; structureChanged(); }
+function setGraph(g) { graph = g; visibility = {}; results = new Set(); page = {}; $("banner").style.display = "none"; structureChanged(); }
 
 $("example").onchange = () => {
   const name = $("example").value;
   Object.assign(view, FLAT.includes(name) ? { yaw: 0, pitch: Math.PI / 2 } : VIEWS[name] || { yaw: -0.7, pitch: 1.0 });   // flat parts open as a plan view
   setGraph(structuredClone(EXAMPLES[name]));
   for (const id of SHOWN[name] || []) visibility[id] = true;
-  results = new Set(READ[name] || []);
+  results = new Set(READ[name] || []); page = structuredClone(PAGE[name] || {}); buildSliders(); renderPageForm();
   renderNodes(); run();
 };
 $("graph").onchange = () => {
